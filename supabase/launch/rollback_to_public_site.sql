@@ -1,6 +1,6 @@
 -- RESTORE POINT: go back to the old public site (before the sign-in version), if launch goes wrong.
 -- Taken 2026-11-07, before launch. Pieces of the restore point:
---   * git tag restore-before-signin (commit c74f579): the old index.html, sw.js and cadetflow-push
+--   * git tag restore-before-signin (commit a23a44f; was c74f579 before the 2026-12-06 history rewrite): the old index.html, sw.js and cadetflow-push
 --   * table public.cadetflow_restore_point, row id 1: the shared data, the 7 accounts and the 3 access
 --     rules exactly as they were (only the server and the dashboard can read it)
 --   * a local copy of the shared data in ~/Documents/NCC/cadetflow-restore-point/ (never committed)
