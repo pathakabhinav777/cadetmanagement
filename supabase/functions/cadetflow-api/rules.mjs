@@ -153,14 +153,19 @@ export function approvedReport(request, decider) {
 }
 
 // ---- Uniform -------------------------------------------------------------------------------------
-// Request status: requested (in the next order) -> ordered (CQMS placed the order) -> arrived (CQMS
-// has the items) -> received (the cadet collected it). Payment: pay = { status: 'submitted' |
-// 'approved' | 'rejected', ... }; older entries may carry paid: true.
+// Like a shopping cart. A request waits (requested) until the CQMS orders it: each time the CQMS
+// orders, the items picked get one order id, however many there are (ordered). When the CQMS gets
+// them they are marked received by the CQMS (status 'arrived'); the cadet is told to collect them at
+// their next parade and how much to pay. The CQMS then marks them collected (status 'received').
+// Paying is separate from collecting: a cadet can pay before or after. Payment: pay = { status:
+// 'submitted' | 'approved' | 'rejected', ... }; older entries may carry paid: true.
 export const UNIFORM_STATUS = ['requested', 'ordered', 'arrived', 'received'];
 export const UNIFORM_ITEMS = [
-  { key: 'hackle', label: 'Hackle' }, { key: 'beret', label: 'Beret', sized: true }, { key: 'nameplate', label: 'Nameplate' },
+  { key: 'hackle', label: 'Hackle' }, { key: 'beret', label: 'Beret', sized: true, sizeLabel: 'Beret size', sizeHint: 'e.g. 57' },
+  { key: 'nameplate', label: 'Nameplate' },
   { key: 'ncc-badge', label: 'NCC badge' }, { key: 'camp-badge', label: 'Camp badge' }, { key: 'lanyard', label: 'Lanyard' },
   { key: 'shoelace', label: 'Shoelace' }, { key: 'socks', label: 'Socks' }, { key: 'belt', label: 'Belt' },
+  { key: 'dms', label: 'DMS boots', sized: true, sizeLabel: 'DMS size', sizeHint: 'e.g. 8' },
   { key: 'custom', label: 'Something else' },
 ];
 export function uniformLabelOf(r) {
@@ -178,22 +183,65 @@ export function uniformUnitOf(r, prices) {
 }
 export function uniformPaid(r) { return r.pay?.status === 'approved' || r.paid === true; }
 /**
- * Why a cadet cannot mark this item received yet ('' when they can).
- * The order must have arrived with CQMS, and anything with a price must be paid and approved.
+ * Why this item cannot be marked collected yet ('' when it can): the CQMS must have it.
+ * Paying does not hold it up: a cadet can pay after collecting.
  */
+// eslint-disable-next-line no-unused-vars
 export function uniformReceiveBlock(r, prices) {
-  if (r.status === 'received') return 'Already received.';
-  if (r.status === 'requested') return 'CQMS has not placed the order yet.';
-  if (r.status === 'ordered') return 'CQMS has not received the order yet.';
-  const unit = uniformUnitOf(r, prices);
-  if (unit === 0 || uniformPaid(r)) return '';
-  if (r.pay?.status === 'submitted') return 'CQMS has not approved your payment yet.';
-  if (unit == null) return 'CQMS has not set a price for this item yet, so it cannot be paid.';
-  return 'Pay for it first and upload the payment screenshot.';
+  if (r.status === 'received') return 'Already collected.';
+  if (r.status === 'requested') return 'CQMS has not ordered it yet.';
+  if (r.status === 'ordered') return 'CQMS has not received it from the shop yet.';
+  return '';
+}
+/** Items a cadet owes money for: the CQMS has them (or they were collected), they have a price, not paid. */
+export function uniformOwes(r, prices) {
+  if (!r || (r.status !== 'arrived' && r.status !== 'received') || uniformPaid(r)) return false;
+  return (uniformUnitOf(r, prices) || 0) > 0;
+}
+/** What a list of requests costs (unpriced ones count as 0). */
+export function uniformAmount(list, prices) {
+  return (list || []).reduce((s, r) => s + (uniformUnitOf(r, prices) || 0) * (Number(r.qty) || 1), 0);
 }
 /**
- * Payment screenshots that can go: every item they paid for is approved and collected (or was
- * removed), or the payment was turned down more than 30 days ago.
+ * Collected items still not paid: the CQMS hears once 24 hours after the cadet collected them, and
+ * again after 3 days. One entry per cadet and stage, for the cadet's oldest such collection.
+ */
+export const UNPAID_STAGES = [{ stage: 1, after: 24 * 3600000 }, { stage: 2, after: 72 * 3600000 }];
+export function uniformUnpaidDue(state, now = Date.now()) {
+  const prices = state?.uniformPrices || [];
+  const byCadet = new Map();
+  for (const r of Array.isArray(state?.uniform) ? state.uniform : []) {
+    if (!r || r.status !== 'received' || !uniformOwes(r, prices) || r.pay?.status === 'submitted') continue;
+    const list = byCadet.get(String(r.cadetId)) || [];
+    list.push(r);
+    byCadet.set(String(r.cadetId), list);
+  }
+  const out = [];
+  for (const [cadetId, list] of byCadet) {
+    const oldest = list.reduce((a, r) => (Number(r.receivedAt || 0) < Number(a.receivedAt || 0) ? r : a), list[0]);
+    const age = now - Number(oldest.receivedAt || now);
+    const stages = UNPAID_STAGES.filter(x => age >= x.after).map(x => x.stage);
+    if (!stages.length) continue;
+    out.push({ cadetId, stages, oldestId: String(oldest.id), amount: uniformAmount(list, prices), items: list.map(r => uniformLabelOf(r) + (Number(r.qty) > 1 ? ` x${r.qty}` : '')) });
+  }
+  return out;
+}
+/**
+ * The next uniform order's deadline ('YYYY-MM-DD', India time): everyone is reminded the evening
+ * before (from 6 pm), and the CQMS on the day itself (from 9 am). Returns the stages due now.
+ */
+export function uniformDeadlineDue(date, now = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return [];
+  const day = istDay(now);
+  const eve = istDay(Date.parse(`${date}T12:00:00+05:30`) - 86400000).date;
+  const out = [];
+  if (day.date === eve && day.hour >= 18) out.push('eve');
+  if (day.date === date && day.hour >= 9) out.push('day');
+  return out;
+}
+/**
+ * Payment screenshots that can go: every item they paid for is approved (or was removed), or the
+ * payment was turned down more than 30 days ago. Approved screenshots go at once to save storage.
  * Returns the proofIds whose file can be deleted.
  */
 export function payProofsToDelete(requests, now = Date.now()) {
@@ -206,7 +254,7 @@ export function payProofsToDelete(requests, now = Date.now()) {
   }
   const out = [];
   for (const [proofId, list] of byProof) {
-    const done = list.every(r => r.pay.status === 'approved' && r.status === 'received');
+    const done = list.every(r => r.pay.status === 'approved');
     const stale = list.every(r => r.pay.status === 'rejected' && now - Number(r.pay.decidedAt || r.pay.at || 0) > 30 * 86400000);
     if (done || stale) out.push(proofId);
   }
@@ -351,12 +399,8 @@ export function weekSummary(state, now = Date.now()) {
     if (n >= 3 && a / n < 0.75) under.push({ id: String(c.id), name: `${c.rank || 'CDT'} ${c.name}`, pct: pctOf(a, n) });
   }
   under.sort((x, y) => x.pct - y.pct);
-  let owed = 0;
-  for (const r of Array.isArray(state?.uniform) ? state.uniform : []) {
-    if (!r || r.status === 'received' || uniformPaid(r)) continue;
-    const unit = uniformUnitOf(r, state.uniformPrices || []);
-    if (unit) owed += unit * (Number(r.qty) || 1);
-  }
+  // Money owed: items the CQMS already has or handed over, not paid yet.
+  const owed = uniformAmount((Array.isArray(state?.uniform) ? state.uniform : []).filter(r => uniformOwes(r, state.uniformPrices || [])), state.uniformPrices || []);
   return { parades: week.length, pct: pctOf(att, cnt), byCompany, under, owed };
 }
 

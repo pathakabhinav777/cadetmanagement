@@ -52,7 +52,7 @@ The rank of the cadet an account is linked to decides its powers.
 | Lance corporal and above | Tasks (including volunteer tasks), notices, call-outs, social service records, photo album links, picking cadets for refreshments returning duty at a parade they are coming to |
 | Sergeant and above | Late/absence requests, leave, refreshments duty let-offs, medical exemptions, attendance, the register, the rolling trophy and awards |
 | JUO and SUO | Create and change parades, record camps, mark holidays and exam weeks |
-| CQMS | Uniform orders, payments, equipment |
+| CQMS | Uniform orders (cart, received, collected, paid, order date), payments, equipment |
 | POC (tick on the roster) | Tasks, notices, call-outs and attendance, whatever their rank, plus filling in anyone's timetable |
 | Administrator | Everything, plus the roster, accounts, deleting tasks and parades, and backups |
 

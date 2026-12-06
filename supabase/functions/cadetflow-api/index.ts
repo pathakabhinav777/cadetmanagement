@@ -55,8 +55,8 @@
 //   taskAnnounce { eventId }               -> { sent }           tell everyone a volunteer task is for (once)
 //   taskVolunteerRemove { eventId, cadetId } -> { ok }           take a volunteer off a task (they are told)
 //   signupAnnounce { id } (once), signupTell { id } (tells the selected cadets): sign-ups are opened from the notice form
-//   uniformRequest  { items: [{ item, custom?, size? }], qty?, note? } -> { added, skipped }   own items
-//   uniformCancel   { id }  /  uniformReceived { id }  /  uniformPay { ids, image } -> { ok }
+//   uniformRequest  { items: [{ item, custom?, size? }], qty?, note? } -> { added, skipped }   own items (no withdrawing)
+//   uniformPay      { ids, image } -> { ok }   payment screenshot for items the CQMS has or handed over; CQMS is told
 // SGT and above:   decide { id, approve, note? }, reportImage { id }
 //                  excuse { id, paradeId }   excuse a cadet from one parade on the strength of a leave request
 //                  that is still waiting (the leave stays waiting)
@@ -65,8 +65,13 @@
 //                  paradeChange { paradeId, was: { reportAt, venue } }  "parade changed" to its cadets (once per change)
 //                  paradeCancel { paradeId }   "parade cancelled" to its cadets, sent just before the site deletes it
 // CQMS:            payImage { proofId }, payDecide { proofId, ok, note? }, setPayInfo { upi, payee, note, image?, removeQr? }
+//                  uniformTell { stage: 'ordered' | 'arrived', ids } tells each cadet once per item (the site has
+//                  already saved the change): ordered, or arrived with where to collect and what to pay
+//                  setUniformDeadline { date: 'YYYY-MM-DD' | '' }  next order's date (everyone is told once per date)
+//                  uniformCancel { id }, uniformReceived { id }  remove a waiting request / mark one collected
 // SGT: requests, decide, excuse, reportImage and messOutDecide only for cadets of their own company (rules requestsFor).
-// Administrator:   health -> System check; errorsClear; archive { before: 'YYYY-MM-DD' } (copy kept as an "archive" backup)
+// Administrator:   uniformWipe -> clears every uniform request and order (prices, QR and equipment stay)
+//                  health -> System check; errorsClear; archive { before: 'YYYY-MM-DD' } (copy kept as an "archive" backup)
 //                  backups -> { backups: [{ id, at, kind, size, cadets, parades, tasks }] }, backupNow, restoreBackup { id }
 //                  suggestions -> { suggestions }, suggestionUpdate { id, status?, reply? }
 //                  accounts (with each person's number of devices for notifications),
@@ -90,7 +95,7 @@ import * as rules from "./rules.mjs";
 const { approvedReport, attendanceDrops, audienceText, can, cleanLink, requestsFor, SCOPE_DENIED, cleanQuestion, CUTOFF_MIN, equipmentOverdue, hasRefreshments, inParade, isLeaveRequest, istDay, istWeekday,
   noticeFor, nudgeTargets, requestNudgesDue, scheduledNoticesDue, volunteerFor, volunteerOpen, weekAhead,
   excusedFrom, messCallsDue, messCanDo, messLeadRank, messPerDay, messToRemind, paradeRecipients, paradesToRemind, payProofsToDelete, REMIND_BEFORE_MS, requestCleanup, requestsOpen, SEEN_ITEM, signupOpen, uniformKeyOf,
-  uniformLabelOf, uniformReceiveBlock, uniformUnitOf, UNIFORM_ITEMS, weekSummary, WEEKLY_HOUR } = rules;
+  uniformAmount, uniformDeadlineDue, uniformLabelOf, uniformOwes, uniformReceiveBlock, uniformUnitOf, uniformUnpaidDue, UNIFORM_ITEMS, weekSummary, WEEKLY_HOUR } = rules;
 
 const SITE = "https://pathakabhinav777.github.io/cadetmanagement/";
 const BUILD = "2026-11-14"; // shown in the administrator's System check
@@ -161,6 +166,24 @@ function when(ms: number) {
   return `${day}, ${time}`;
 }
 const rupees = (n: number) => "Rs " + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+/** Placed uniform orders numbered from the first ever placed: orderId -> number. */
+function uniformOrderNumbers(s: Obj) {
+  const first = new Map<string, number>();
+  for (const r of uniformOf(s)) if (r.orderId) first.set(r.orderId, Math.min(first.get(r.orderId) ?? Infinity, Number(r.orderedAt || 0)));
+  return new Map([...first].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([id], i) => [id, i + 1]));
+}
+/** The next parade (from now) this cadet is expected at, or null. */
+function nextParadeFor(s: Obj, cadet: Obj | null, now = Date.now()) {
+  if (!cadet) return null;
+  return (Array.isArray(s.parades) ? s.parades : []).filter((p: Obj) => p && Number(p.reportAt) > now && inParade(cadet, p))
+    .sort((a: Obj, b: Obj) => Number(a.reportAt) - Number(b.reportAt))[0] || null;
+}
+async function uniformDeadline(): Promise<Obj | null> {
+  const { data } = await db.from("cadetflow_settings").select("value").eq("key", "uniformDeadline").maybeSingle();
+  const v = (data?.value || null) as Obj | null;
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || "")) ? v : null;
+}
+const dayText = (date: string) => new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00+05:30`));
 
 // ---- who is calling and what they may do -------------------------------------------------------
 async function caller(req: Request): Promise<Caller | null> {
@@ -648,8 +671,36 @@ async function handle(req: Request, body: Obj): Promise<Response> {
         week++;
       }
     }
+    // Uniform: the evening before the order date everyone is reminded, the CQMS on the day itself;
+    // collected items not paid after a day (and again after 3 days) are pointed out to the CQMS.
+    let uniform = 0;
+    {
+      const dl = await uniformDeadline();
+      for (const stage of dl ? uniformDeadlineDue(dl.date, now) as string[] : []) {
+        if (!(await claim(`unideadline:${stage}:${dl!.date}`))) continue;
+        if (stage === "eve") {
+          const people = (await approvedProfiles()).filter((p) => p.cadet_id).map((p) => p.user_id);
+          await tell(people, { title: "Uniform order tomorrow", body: `CQMS orders uniform items tomorrow (${dayText(dl!.date)}). If you need anything, ask on the Uniform page today.`, tag: "uniform-deadline", url: "./?page=uniform" });
+        } else {
+          const waiting = uniformOf(state).filter((r) => r.status === "requested");
+          await tell(await cqmsPeople(state), { title: "Uniform order day", body: waiting.length ? `${waiting.length} item${waiting.length === 1 ? "" : "s"} waiting to be ordered. Open the Uniform page and order them.` : "Nothing is waiting to be ordered today.", tag: "uniform-deadline", url: "./?page=uniform" });
+        }
+        uniform++;
+      }
+      const unpaid = uniformUnpaidDue(state, now) as Obj[];
+      if (unpaid.length) {
+        const cqms = await cqmsPeople(state);
+        for (const u of unpaid) {
+          let send = 0;
+          for (const stage of u.stages as number[]) if (await claim(`uniunpaid:${u.cadetId}:${u.oldestId}:${stage}`)) send = stage;
+          if (!send) continue;
+          await tell(cqms, { title: "Uniform not paid", body: `${rankName(findCadet(state, u.cadetId)) || "A cadet"} collected ${(u.items as string[]).join(", ")} ${send === 1 ? "a day" : "3 days"} ago and has not paid ${rupees(u.amount)} yet.`, tag: `uniunpaid-${u.cadetId}`, url: "./?page=uniform" });
+          uniform++;
+        }
+      }
+    }
     // Kept for the administrator's System check: when the reminders last ran (the job runs every 10 minutes).
-    const result = { parades, mess, calls, weekly, drops, overdue, notices, nudges, week };
+    const result = { parades, mess, calls, weekly, drops, overdue, notices, nudges, week, uniform };
     const { error: recErr } = await db.from("cadetflow_settings").upsert({ key: "remind", value: { at: new Date().toISOString(), ...result }, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (recErr) console.error("remind record", recErr.message);
     return json(result);
@@ -1555,7 +1606,8 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     await access(me, null);
     const { data } = await db.from("cadetflow_settings").select("value").eq("key", "payment").maybeSingle();
     const v = (data?.value || {}) as Obj;
-    return json({ upi: v.upi || "", payee: v.payee || "", note: v.note || "", qrUrl: v.qr ? await signed(v.qr).catch(() => "") : "" });
+    const dl = await uniformDeadline();
+    return json({ upi: v.upi || "", payee: v.payee || "", note: v.note || "", qrUrl: v.qr ? await signed(v.qr).catch(() => "") : "", deadline: dl?.date || "" });
   }
 
   if (action === "setPayInfo") {
@@ -1570,6 +1622,79 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     return json({ ok: true });
   }
 
+  // ---- Uniform: the CQMS tells cadets their items were ordered, or have arrived (once per item)
+  if (action === "uniformTell") {
+    const a = await access(me, "uniform");
+    const stage = body.stage === "arrived" ? "arrived" : body.stage === "ordered" ? "ordered" : "";
+    if (!stage) fail(400, "Bad stage.");
+    const ids = new Set((Array.isArray(body.ids) ? body.ids : []).map(String).slice(0, 1000));
+    const s = a.state, prices = s.uniformPrices || [];
+    const list = uniformOf(s).filter((r) => ids.has(r.id) && r.status === stage);
+    const numbers = uniformOrderNumbers(s);
+    const byCadet = new Map<string, Obj[]>();
+    for (const r of list) {
+      if (!(await claimOnce(`uni${stage}:${r.id}`))) continue;
+      byCadet.set(String(r.cadetId), [...(byCadet.get(String(r.cadetId)) || []), r]);
+    }
+    if (!byCadet.size) return json({ told: 0 });
+    const profiles = await approvedProfiles();
+    let told = 0;
+    for (const [cadetId, items] of byCadet) {
+      const people = profiles.filter((p) => String(p.cadet_id || "") === cadetId).map((p) => p.user_id);
+      if (!people.length) continue;
+      const what = items.map((r) => uniformLabelOf(r) + (Number(r.qty) > 1 ? ` x${r.qty}` : "")).join(", ");
+      if (stage === "ordered") {
+        const nos = [...new Set(items.map((r) => numbers.get(r.orderId)).filter(Boolean))];
+        await tell(people, { title: "Uniform ordered", body: `CQMS has ordered your ${what}${nos.length ? ` (order ${nos.join(", ")})` : ""}. You will be told when it arrives.`, tag: "uniform", url: "./?page=uniform" });
+      } else {
+        const cadet = findCadet(s, cadetId), pd = nextParadeFor(s, cadet);
+        const owe = uniformAmount(uniformOf(s).filter((r) => String(r.cadetId) === cadetId && uniformOwes(r, prices)), prices);
+        const where = pd ? `at your next parade, ${String(pd.title || "Parade")} on ${when(Number(pd.reportAt))}` : "at your next parade";
+        await tell(people, { title: "Uniform ready to collect", body: `Your ${what} ${items.length === 1 && Number(items[0].qty || 1) === 1 ? "has" : "have"} arrived. Collect from the CQMS ${where}.${owe ? ` Pay ${rupees(owe)} with the QR code on the Uniform page and send the screenshot there.` : ""}`, tag: "uniform", url: "./?page=uniform" });
+      }
+      told++;
+    }
+    return json({ told });
+  }
+
+  if (action === "setUniformDeadline") {
+    const a = await access(me, "uniform");
+    const date = String(body.date || "").trim();
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(400, "Pick a date.");
+    if (date && date < istDay(Date.now()).date) fail(400, "Pick today or a later date.");
+    if (!date) {
+      await db.from("cadetflow_settings").delete().eq("key", "uniformDeadline");
+      return json({ ok: true, told: 0 });
+    }
+    const { error } = await db.from("cadetflow_settings").upsert({ key: "uniformDeadline", value: { date, by: nameOf(a), at: Date.now() }, updated_at: new Date().toISOString(), updated_by: a.me.id }, { onConflict: "key" });
+    if (error) throw new Error("could not save: " + error.message);
+    // Everyone hears once per date, like the old "add your name to the list" message.
+    let told = 0;
+    if (await claimOnce(`unideadline:set:${date}`)) {
+      const people = (await approvedProfiles()).filter((p) => p.cadet_id).map((p) => p.user_id);
+      await tell(people, { title: "Uniform order", body: `CQMS orders uniform items on ${dayText(date)}. Need something? Ask for it on the Uniform page before then.`, tag: "uniform-deadline", url: "./?page=uniform" });
+      told = people.length;
+    }
+    return json({ ok: true, told });
+  }
+
+  if (action === "uniformWipe") {
+    const a = await access(me, null);
+    if (!a.who.admin) fail(403, "Only the administrator can clear the uniform orders.");
+    let files: string[] = [], n = 0;
+    await changeState(a.me.id, (s) => {
+      const list = uniformOf(s);
+      files = list.map((r) => r.pay?.file).filter(Boolean);
+      n = list.length;
+      if (!n) return false;
+      s.uniform = [];
+      addHistory(s, "uniform-cleared", null, `All uniform requests and orders cleared by ${nameOf(a)} (${n})`);
+      return true;
+    });
+    await removeFiles(files);
+    return json({ ok: true, removed: n });
+  }
+
   if (action === "uniformRequest") {
     const a = await access(me, null);
     if (!a.who.cadet) fail(400, "Your account is not linked to your name on the roster. Ask the administrator.");
@@ -1581,7 +1706,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       if (!def) fail(400, "Unknown item.");
       const out: Obj = { item: def.key };
       if (def.key === "custom") { out.custom = String(x.custom || "").trim().slice(0, 60); if (!out.custom) fail(400, "Write what the other item is."); }
-      if (def.sized) { out.size = String(x.size || "").trim().slice(0, 12); if (!out.size) fail(400, "Enter your beret size."); }
+      if (def.sized) { out.size = String(x.size || "").trim().slice(0, 12); if (!out.size) fail(400, `Enter your ${String(def.sizeLabel || "size").toLowerCase()}.`); }
       return out;
     });
     if (!wanted.length) fail(400, "Pick at least one item.");
@@ -1600,7 +1725,8 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       return added.length > 0;
     });
     if (added.length) {
-      await tell(await cqmsPeople(a.state), { title: "Uniform request", body: `${rankName(a.who.cadet)}: ${added.map((r) => uniformLabelOf(r) + (r.qty > 1 ? ` x${r.qty}` : "")).join(", ")}`, tag: "uniform", url: "./?page=uniform" });
+      // One notification for the cadet's whole request, however many items.
+      await tell(await cqmsPeople(a.state), { title: "New uniform request", body: `${rankName(a.who.cadet)} asked for ${added.length} item${added.length === 1 ? "" : "s"}: ${added.map((r) => uniformLabelOf(r) + (r.qty > 1 ? ` x${r.qty}` : "")).join(", ")}`, tag: "uniform", url: "./?page=uniform" });
     }
     return json({ added: added.length, skipped });
   }
@@ -1612,19 +1738,19 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const state = await changeState(a.me.id, (s) => {
       const r = uniformOf(s).find((x) => x.id === id);
       if (!r) fail(404, "That request no longer exists.");
-      const own = a.who.cadet && r.cadetId === String(a.who.cadet.id);
-      if (!own && !can(a.who, "uniform")) fail(403, "That is not your request.");
+      // Cadets cannot withdraw what they asked for, and the CQMS marks items collected.
+      if (!can(a.who, "uniform")) fail(403, action === "uniformCancel" ? "Asked items cannot be withdrawn. Talk to the CQMS." : "The CQMS marks items collected when handing them over.");
       label = uniformLabelOf(r);
       if (action === "uniformCancel") {
-        if (r.status !== "requested") fail(400, "CQMS has already placed the order for this item.");
-        if (r.pay?.status === "approved") fail(400, "This item is already paid. Ask CQMS.");
+        if (r.status !== "requested") fail(400, "CQMS has already ordered this item.");
+        if (r.pay?.status === "approved") fail(400, "This item is already paid.");
         s.uniform = uniformOf(s).filter((x) => x.id !== id);
         addHistory(s, "uniform-deleted", r.cadetId, `Uniform request withdrawn: ${label}`);
       } else {
         const block = uniformReceiveBlock(r, s.uniformPrices || []);
         if (block) fail(400, block);
         r.status = "received"; r.receivedAt = Date.now(); r.receivedBy = nameOf(a);
-        addHistory(s, "uniform-received", r.cadetId, `Uniform received: ${label} (${nameOf(a)})`);
+        addHistory(s, "uniform-received", r.cadetId, `Uniform collected: ${label} (${nameOf(a)})`);
       }
       return true;
     });
@@ -1639,7 +1765,8 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const ids: string[] = (Array.isArray(body.ids) ? body.ids : []).map(String);
     const mine = uniformOf(a.state).filter((r) => ids.includes(r.id) && r.cadetId === cadetId);
     if (!mine.length) fail(400, "Pick what this payment is for.");
-    if (mine.some((r) => r.status === "received" || r.pay?.status === "approved" || r.paid === true)) fail(400, "Some of those items are already paid.");
+    if (mine.some((r) => r.pay?.status === "approved" || r.paid === true)) fail(400, "Some of those items are already paid.");
+    if (mine.some((r) => r.status === "requested" || r.status === "ordered")) fail(400, "Pay once the CQMS has received the items.");
     const proofId = rid("pay");
     const file = await saveImage(`pay/${proofId}`, body.image);
     const old = new Set<string>();
@@ -1647,7 +1774,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     try {
       await changeState(a.me.id, (s) => {
         amount = 0;
-        const list = uniformOf(s).filter((r) => ids.includes(r.id) && r.cadetId === cadetId && r.status !== "received" && r.pay?.status !== "approved");
+        const list = uniformOf(s).filter((r) => ids.includes(r.id) && r.cadetId === cadetId && (r.status === "arrived" || r.status === "received") && r.pay?.status !== "approved" && r.paid !== true);
         if (!list.length) fail(400, "Those items changed meanwhile. Try again.");
         for (const r of list) {
           if (r.pay?.file) old.add(r.pay.file);
@@ -1662,7 +1789,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     // An earlier screenshot is replaced only when none of its other items still use it.
     const still = new Set(uniformOf((await readState()).state).map((r) => r.pay?.file).filter(Boolean));
     await removeFiles([...old].filter((f) => !still.has(f)));
-    await tell(await cqmsPeople(a.state), { title: "Payment to check", body: `${rankName(a.who.cadet)} paid${amount ? " " + rupees(amount) : ""} for ${mine.map(uniformLabelOf).join(", ")}`, tag: "uniform-pay", url: "./?page=uniform" });
+    await tell(await cqmsPeople(a.state), { title: "Uniform payment", body: `${rankName(a.who.cadet)} has paid ${rupees(amount)} for ${mine.length} item${mine.length === 1 ? "" : "s"} (${mine.map((r) => uniformLabelOf(r) + (r.qty > 1 ? ` x${r.qty}` : "")).join(", ")}). Check the screenshot and mark it paid.`, tag: "uniform-pay", url: "./?page=uniform" });
     return json({ ok: true, proofId });
   }
 
@@ -1684,9 +1811,8 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       return true;
     });
     const owners = (await approvedProfiles()).filter((p) => String(p.cadet_id || "") === String(list[0].cadetId)).map((p) => p.user_id);
-    const ready = list.filter((r) => r.status === "arrived").length;
     await tell(owners, ok
-      ? { title: "Payment approved", body: `${list.map(uniformLabelOf).join(", ")}${ready ? " · ready to collect from CQMS" : " · you can collect it once the order arrives"}`, tag: "uniform-pay", url: "./?page=uniform" }
+      ? { title: "Payment approved", body: `${list.map(uniformLabelOf).join(", ")} · paid`, tag: "uniform-pay", url: "./?page=uniform" }
       : { title: "Payment not accepted", body: `${list.map(uniformLabelOf).join(", ")}${note ? ` · ${note}` : ""} · send the screenshot again`, tag: "uniform-pay", url: "./?page=uniform" });
     if (ok) await cleanup(state, a.me.id, true);
     return json({ ok: true });

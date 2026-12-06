@@ -1187,84 +1187,91 @@ test('group tasks: one mark for everyone (normal task) or one mark per team (spe
   noErrors(a);
 }));
 
-test('uniform orders: next order totals, beret sizes, who needs it, place, arrive and hand over; every member can view', () => withBrowser(async browser => {
+test('uniform: "To order" shows totals without names, the cart makes one order each time, items are received, collected and paid in bulk; every member can view', () => withBrowser(async browser => {
   const db = makeDb();
+  db.account('user-1', { cadetId: 'cadet-1' });
+  db.tables.cadetflow_push_subscriptions.push({ endpoint: 'https://push.example/1', p256dh: 'p', auth: 'a', user_id: 'user-1' });
   const a = await openAs(browser, db, 'user-a');
   await run(a, () => switchCadetFlowPage('uniform'));
   assert.equal(await a.isVisible('#uniformContent'), true);
   const req = (cadets, items, sizes = {}, extra = {}) => run(a, ({ cadets, items, sizes, extra }) => {
     cadets.forEach(id => toggleUniformCadet(id, true));
     items.forEach(k => toggleUniformItem(k));
-    Object.entries(sizes).forEach(([id, s]) => { const el = document.querySelector(`#uniSizeList input[data-cadet="${id}"]`); el.value = s; el.dispatchEvent(new Event('input')); });
+    Object.entries(sizes).forEach(([key, s]) => { const [id, item] = key.split(':'); const el = document.querySelector(`#uniSizeList input[data-cadet="${id}"][data-item="${item}"]`); el.value = s; el.dispatchEvent(new Event('input')); });
     if (extra.custom) document.getElementById('uniCustom').value = extra.custom;
     if (extra.qty) document.getElementById('uniQty').value = extra.qty;
     createUniformRequests();
   }, { cadets, items, sizes, extra });
 
-  // Each beret needs that cadet's size
-  await req(['cadet-1', 'cadet-2'], ['beret', 'hackle'], { 'cadet-1': '57' });
+  // Sized items (beret, DMS boots) need each cadet's size
+  await req(['cadet-1', 'cadet-2'], ['beret', 'hackle'], { 'cadet-1:beret': '57' });
   assert.equal(await run(a, () => app.state.uniform.length), 0, 'refused: cadet-2 has no beret size');
-  await run(a, () => document.querySelector('#uniSizeList input[data-cadet="cadet-2"]').value = '58');
-  await run(a, () => { UNI.sizes['cadet-2'] = '58'; createUniformRequests(); });
-  await req(['cadet-3'], ['beret', 'custom'], { 'cadet-3': '57' }, { custom: 'Whistle cord', qty: 2 });
+  await run(a, () => { UNI.sizes['cadet-2'].beret = '58'; createUniformRequests(); });
+  await req(['cadet-3'], ['beret', 'dms', 'custom'], { 'cadet-3:beret': '57', 'cadet-3:dms': '8' }, { custom: 'Whistle cord', qty: 2 });
   await flush(a);
-  assert.equal(db.row.state.uniform.length, 6);
+  assert.equal(db.row.state.uniform.length, 7);
   assert.deepEqual(db.row.state.uniform.filter(r => r.item === 'beret').map(r => r.size).sort(), ['57', '57', '58']);
-  assert.ok(db.row.state.uniform.filter(r => r.item !== 'beret').every(r => r.size === undefined), 'only berets have sizes');
+  assert.equal(db.row.state.uniform.find(r => r.item === 'dms').size, '8');
+  assert.ok(db.row.state.uniform.filter(r => !['beret', 'dms'].includes(r.item)).every(r => r.size === undefined), 'only sized items have sizes');
 
-  // Next order: totals per item, berets split by size
-  const items = await a.textContent('#uniOrderItems');
-  assert.match(items, /Hackle[\s\S]*2 cadets\s*2/);
-  assert.match(items, /Beret\s*size 57 ×3 · size 58 ×1/, 'cadet-3 asked for 2 berets');
-  assert.match(items, /Whistle cord[\s\S]*1 cadet\s*2/);
-  // Tap an item: who needs it, berets grouped by size
-  await a.click('#uniOrderItems details[data-key="beret"] summary');
-  const beret = await a.textContent('#uniOrderItems details[data-key="beret"] > div');
-  assert.match(beret, /Size 57[\s\S]*Size 58/);
-  assert.equal(await a.locator('#uniOrderItems details[data-key="beret"] li').count(), 3);
-  assert.equal(await a.locator('#uniOrderItems details[data-key="hackle"] li').first().isVisible(), false, 'other items stay closed');
-  const copy = () => run(a, () => { let out; app.copyToClipboard = t => { out = t; }; copyUniformOrderList(); return out; });
-  assert.match(await copy(), /Beret – 4 \(size 57 ×3, size 58 ×1\)/);
-  assert.match(await copy(), /Hackle – 2/);
+  // To order: totals per item, no names; sized items open to show each size
+  const cart = await a.textContent('#uniCartItems');
+  assert.match(cart, /Hackle[\s\S]*2/);
+  assert.match(cart, /Beret\s*2 sizes[\s\S]*4/, 'cadet-3 asked for 2 berets');
+  assert.match(cart, /DMS boots\s*1 size[\s\S]*2/);
+  assert.match(cart, /Whistle cord[\s\S]*2/);
+  for (const id of ['cadet-1', 'cadet-2', 'cadet-3']) assert.ok(!cart.includes(db.cadet(id).name), 'no names in the summary');
+  await run(a, () => toggleUniformCartOpen('beret'));
+  assert.match(await a.textContent('#uniCartItems'), /Size 57\s*3[\s\S]*Size 58\s*1/);
+  const copy = fn => run(a, fn => { let out; app.copyToClipboard = t => { out = t; }; window[fn](); return out; }, fn);
+  const list = await copy('copyUniformCartList');
+  assert.match(list, /Beret – 4 \(size 57 ×3, size 58 ×1\)/); assert.match(list, /Hackle – 2/);
+  assert.ok(!list.includes(db.cadet('cadet-1').name), 'the shop list has no names');
 
-  // Place the order: it becomes Order 1 and the next order starts empty
-  await run(a, () => placeUniformOrder());
+  // Cart: beret size 57 and the hackles become order 1; the cadets are told
+  await run(a, () => toggleUniformCart(['beret|57', 'hackle'], true));
+  assert.match(await a.textContent('#uniCartHead'), /In the cart:\s*5 items/);
+  await run(a, () => placeUniformOrder(false));
   await flush(a);
-  const ids = new Set(db.row.state.uniform.map(r => r.orderId));
-  assert.equal(ids.size, 1); assert.ok(db.row.state.uniform.every(r => r.status === 'ordered'));
-  assert.match(await a.textContent('#uniOrderHead'), /Order 1/);
-  await run(a, () => selectUniformOrder('next'));
-  assert.match(await a.textContent('#uniOrderItems'), /Nothing in the next order/);
-  // New requests go into the next order only; old ones are not mixed in
-  await req(['cadet-4'], ['hackle']);
-  assert.equal(await a.locator('#uniOrderItems details').count(), 1);
-  assert.match(await a.textContent('#uniOrderHead'), /1 item for 1 cadet/);
-  // A cadet's beret size is filled in from last time
-  await run(a, () => { toggleUniformCadet('cadet-1', true); toggleUniformItem('beret'); });
-  assert.equal(await a.inputValue('#uniSizeList input[data-cadet="cadet-1"]'), '57');
-  await run(a, () => { toggleUniformCadet('cadet-1', false); toggleUniformItem('beret'); });
-
-  // Order 1 arrives (one item first, then the rest); items are handed over one by one
-  const order1 = [...ids][0];
-  await run(a, id => selectUniformOrder(id), order1);
-  const one = db.row.state.uniform.find(r => r.item === 'hackle' && r.cadetId === 'cadet-1').id;
-  assert.equal(await run(a, id => { setUniformReceived(id, true); return uniformFind([id])[0].status; }, one), 'ordered', 'cannot hand over before it arrives');
-  await run(a, id => setUniformArrived(id, true), one);
-  assert.match(await a.textContent('#uniOrderHead'), /1 of 6 arrived/);
-  assert.equal(await a.isVisible('#uniOrderActions button:has-text("Undo placing")'), false, 'cannot undo once something arrived');
-  await run(a, () => markUniformOrderArrived());
-  await run(a, id => setUniformReceived(id, true), one); // no price set: handed over after a confirm
+  const order1 = db.row.state.uniform.find(r => r.item === 'hackle').orderId;
+  assert.deepEqual(db.row.state.uniform.filter(r => r.orderId === order1).map(r => r.item + (r.size || '')).sort(), ['beret57', 'beret57', 'hackle', 'hackle']);
+  assert.equal(db.row.state.uniform.filter(r => r.status === 'requested').length, 3, 'the rest is still waiting');
+  assert.match(await a.textContent('#uniOrderHead'), /Order 1[\s\S]*Received 0\/4/);
+  assert.deepEqual(db.pushes.filter(p => p.userId === 'user-1').map(p => p.payload.title), ['Uniform ordered']);
+  assert.match(db.pushes.at(-1).payload.body, /Beret \(size 57\), Hackle \(order 1\)/);
+  // Order all: everything left is order 2, with its own id
+  await run(a, () => placeUniformOrder(true));
   await flush(a);
-  assert.equal(db.row.state.uniform.filter(r => r.orderId === order1 && r.status === 'arrived').length, 5);
-  assert.equal(db.row.state.uniform.find(r => r.id === one).status, 'received');
-  assert.match(await a.textContent('#uniOrderHead'), /arrived · 1 of 6 collected/);
-  assert.match(await a.textContent('#uniOrderSelect'), /Order 1 · .* · arrived/);
-
-  // Place and undo order 2
-  await run(a, () => { selectUniformOrder('next'); placeUniformOrder(); });
+  assert.equal(new Set(db.row.state.uniform.map(r => r.orderId)).size, 2);
+  assert.match(await a.textContent('#uniCartItems'), /Nothing waiting to be ordered/);
   assert.match(await a.textContent('#uniOrderHead'), /Order 2/);
   await run(a, () => undoUniformOrder());
-  assert.equal(await run(a, () => uniformNextRequests().length), 1);
+  assert.equal(await run(a, () => uniformNextRequests().length), 3, 'undoing an order puts its items back');
+
+  // Order 1: receive one picked item, then the rest; collect without paying; mark paid; step back
+  await run(a, id => selectUniformOrder(id), order1);
+  const one = db.row.state.uniform.find(r => r.item === 'hackle' && r.cadetId === 'cadet-1').id;
+  await run(a, id => { toggleUniformSel(id, true); return markUniformOrder('receive'); }, one);
+  await flush(a);
+  assert.equal(db.row.state.uniform.find(r => r.id === one).status, 'arrived');
+  assert.equal(db.pushes.at(-1).payload.title, 'Uniform ready to collect');
+  assert.match(db.pushes.at(-1).payload.body, /Your Hackle has arrived\. Collect from the CQMS at your next parade\./);
+  assert.match(await a.textContent('#uniOrderHead'), /Received 1\/4/);
+  assert.equal(await a.isVisible('#uniOrderActions button:has-text("Undo ordering")'), false, 'cannot undo once something was received');
+  assert.match(await a.textContent('#uniOrderActions'), /Receive all \(3\)/, 'nothing picked: the whole order');
+  await run(a, () => markUniformOrder('receive'));
+  await run(a, id => { toggleUniformSel(id, true); return markUniformOrder('collect'); }, one);
+  await flush(a);
+  assert.equal(db.row.state.uniform.filter(r => r.orderId === order1 && r.status === 'arrived').length, 3);
+  assert.equal(db.row.state.uniform.find(r => r.id === one).status, 'received', 'collected without paying');
+  assert.equal(db.pushes.filter(p => p.userId === 'user-1' && p.payload.title === 'Uniform ready to collect').length, 2, 'once per item: the beret now');
+  await run(a, () => markUniformOrder('pay'));
+  await flush(a);
+  assert.ok(db.row.state.uniform.filter(r => r.orderId === order1).every(r => r.pay?.status === 'approved' && r.pay.cash));
+  assert.match(await a.textContent('#uniOrderHead'), /Received 4\/4[\s\S]*Collected 1\/4[\s\S]*Paid 4\/4/);
+  await run(a, id => { toggleUniformSel(id, true); return markUniformOrder('back'); }, one);
+  assert.equal(await run(a, id => uniformFind([id])[0].status, one), 'arrived');
+  assert.match(await a.textContent('#uniOrderSelect'), /Order 1 · .* · received · 0 of 4 collected/);
 
   // Older requests that were ordered before orders existed are grouped by when they were ordered
   await run(a, () => {
@@ -1282,23 +1289,35 @@ test('uniform orders: next order totals, beret sizes, who needs it, place, arriv
   await run(b, () => { toggleUniformCadet('cadet-9', true); toggleUniformItem('belt'); createUniformRequests(); });
   await run(a, () => { toggleUniformCadet('cadet-8', true); toggleUniformItem('socks'); createUniformRequests(); });
   await flush(b); await flush(a);
-  assert.equal(db.row.state.uniform.filter(r => r.status === 'requested').length, 3);
+  assert.equal(db.row.state.uniform.filter(r => r.status === 'requested').length, 5);
 
-  // Every member can see the orders and who needs what; only the CQMS and the administrator change them
+  // Every member can see the totals and orders; only the CQMS and the administrator change them
   db.account('user-c', { cadetId: 'cadet-5' }); // a CDT
-  const v = await openAs(browser, db, 'user-v');
-  await run(v, () => switchCadetFlowPage('uniform'));
-  assert.equal(await v.isVisible('#uniformContent'), true);
-  assert.equal(await v.locator('#uniOrderItems details').count(), 3);
-  assert.equal(await v.isVisible('#uniOrderActions button:has-text("Place order")'), false);
-  assert.equal(await v.isVisible('#uniNewHeading'), false, 'no new-request form for visitors');
-  await v.click('#uniOrderItems details summary');
-  assert.equal(await v.locator('#uniOrderItems li button:has-text("Remove")').first().isVisible(), false);
   const c = await openAs(browser, db, 'user-c');
   await run(c, () => switchCadetFlowPage('uniform'));
+  assert.equal(await c.isVisible('#uniformContent'), true);
   assert.equal(await c.isVisible('#uniformViewOnly'), true);
-  assert.equal(await v.isVisible('#uniMine'), false, 'no "My uniform" without a cadet on the roster');
+  assert.match(await c.textContent('#uniCartItems'), /Belt/);
+  assert.equal(await c.isVisible('#uniCartActions button:has-text("Order all")'), false);
+  assert.equal(await c.isVisible('#uniOrderActions button:has-text("Receive")'), false);
+  assert.equal(await c.isVisible('#uniCartWho'), false, 'who asked is for the CQMS');
+  assert.equal(await c.isVisible('#uniNewHeading'), false, 'no on-behalf form');
   assert.match(await c.textContent('#uniMine'), /My uniform[\s\S]*Belt/, "the cadet's own items");
+  const v = await openAs(browser, db, 'user-v');
+  await run(v, () => switchCadetFlowPage('uniform'));
+  assert.equal(await v.isVisible('#uniMine'), false, 'no "My uniform" without a cadet on the roster');
+  assert.equal(await c.isVisible('#uniWipe'), false);
+
+  // The administrator can clear every request and order; prices stay
+  await run(a, () => { app.state.uniformPrices = [{ id: 'beret', price: 300 }]; app.saveStorage(); });
+  await flush(a);
+  await refresh(a);
+  assert.match(await a.textContent('#uniWipe'), /Clear uniform orders/);
+  await run(a, () => wipeUniform());
+  await waitToast(a, 'Cleared');
+  assert.deepEqual(db.row.state.uniform, []);
+  assert.deepEqual(db.row.state.uniformPrices.map(p => p.id), ['beret']);
+  await assert.rejects(db.api('user-c', 'uniformWipe'), /Only the administrator/);
   noErrors(a, b, v, c);
 }));
 
@@ -1526,7 +1545,7 @@ test('powers come from rank: LCPL tasks, SGT requests, JUO/SUO parades, CQMS uni
 
   // CQMS: uniform orders and payment details; nobody else
   await refresh(cqms);
-  await run(cqms, () => { switchCadetFlowPage('uniform'); toggleUniformCadet('cadet-8', true); toggleUniformItem('socks'); createUniformRequests(); placeUniformOrder(); });
+  await run(cqms, async () => { switchCadetFlowPage('uniform'); toggleUniformCadet('cadet-8', true); toggleUniformItem('socks'); createUniformRequests(); await placeUniformOrder(true); });
   await flush(cqms);
   assert.equal(db.row.state.uniform.find(r => r.cadetId === 'cadet-8').status, 'ordered');
   await assert.rejects(db.api('user-g', 'setPayInfo', { upi: 'x@y' }), /CQMS/);
@@ -1741,17 +1760,15 @@ test('uniform prices: edited on the page, bill per order, placed orders keep the
   await run(a, () => {
     const add = (ids, items, sizes, qty, custom) => { ids.forEach(i => toggleUniformCadet(i, true)); items.forEach(toggleUniformItem); Object.assign(UNI.sizes, sizes || {}); document.getElementById('uniQty').value = qty || 1; if (custom) document.getElementById('uniCustom').value = custom; createUniformRequests(); };
     add(['cadet-1', 'cadet-2'], ['hackle']);
-    add(['cadet-3'], ['beret'], { 'cadet-3': '57' }, 2);
+    add(['cadet-3'], ['beret'], { 'cadet-3': { beret: '57' } }, 2);
     add(['cadet-4'], ['custom'], {}, 1, 'Whistle cord');
   });
-  let bill = await a.textContent('#uniBill');
-  assert.match(bill, /Bill\s*₹580/, '2 × 40 + 2 × 250');
-  assert.match(bill, /1 request has no price yet/);
-  assert.match(await a.textContent('#uniOrderItems details[data-key="hackle"] summary'), /₹40 each · ₹80/);
+  assert.match(await a.textContent('#uniCartHead'), /5 items\s*waiting from 4 cadets · ₹580/, '2 × 40 + 2 × 250');
+  assert.match(await a.textContent('#uniCartItems'), /Hackle\s*₹40 each\s*2/);
   // The custom item shows up in the price list to be priced
   assert.equal(await a.isVisible('#uniPriceList input[data-key="custom:whistle cord"]'), true);
   await setPrice(a, 'custom:whistle cord', '30'); await save(a);
-  assert.match(await a.textContent('#uniBill'), /Bill\s*₹610/);
+  assert.match(await a.textContent('#uniCartHead'), /₹610/);
   // Custom items can be added to the price list directly (a standard name maps to that item)
   await a.fill('#uniPriceNewName', 'Cap badge cover'); await a.fill('#uniPriceNewValue', '15');
   await a.click('#uniformPage button:has-text("Add item")');
@@ -1759,25 +1776,25 @@ test('uniform prices: edited on the page, bill per order, placed orders keep the
   await a.click('#uniformPage button:has-text("Add item")');
   assert.equal(await run(a, () => uniformPriceOf('custom:cap badge cover')), 15);
   assert.equal(await run(a, () => uniformPriceOf('lanyard')), 20);
-  // What each cadet pays
+  // Order it: the bill, with what each cadet pays; prices are copied onto it
+  await run(a, () => placeUniformOrder(true));
+  await flush(a);
+  assert.match(await a.textContent('#uniBill'), /Bill · order 1\s*₹610/);
   await a.click('#uniBill summary');
-  assert.match(await a.textContent('#uniBill details'), /Pradeep|cadet-3|₹500/);
+  assert.match(await a.textContent('#uniBill details'), /₹500/);
   const copy = await run(a, () => { let out; app.copyToClipboard = t => { out = t; }; copyUniformBill(); return out; });
   assert.match(copy, /Beret: 2 × ₹250 = ₹500/); assert.match(copy, /\*Total: ₹610\*/);
-
-  // Place the order: prices are copied onto it, so a later price change doesn't touch it
-  await run(a, () => placeUniformOrder());
-  await flush(a);
+  // A later price change doesn't touch it
   assert.ok(db.row.state.uniform.find(r => r.item === 'beret').unitPrice === 250);
   await setPrice(a, 'beret', '300'); await save(a);
-  assert.match(await a.textContent('#uniBill'), /Bill\s*₹610/, 'placed order keeps old prices');
+  assert.match(await a.textContent('#uniBill'), /Bill · order 1\s*₹610/, 'placed order keeps old prices');
   // ...unless CQMS chooses to use the current prices
   assert.equal(await a.isVisible('#uniOrderActions button:has-text("Use current prices")'), true);
   await run(a, () => applyUniformPricesToOrder());
-  assert.match(await a.textContent('#uniBill'), /Bill\s*₹710/);
-  // The next order uses the current prices
-  await run(a, () => { selectUniformOrder('next'); toggleUniformCadet('cadet-5', true); toggleUniformItem('beret'); UNI.sizes['cadet-5'] = '56'; createUniformRequests(); });
-  assert.match(await a.textContent('#uniBill'), /Bill\s*₹300/);
+  assert.match(await a.textContent('#uniBill'), /Bill · order 1\s*₹710/);
+  // What is waiting uses the current prices
+  await run(a, () => { toggleUniformCadet('cadet-5', true); toggleUniformItem('beret'); UNI.sizes['cadet-5'] = { beret: '56' }; createUniformRequests(); });
+  assert.match(await a.textContent('#uniCartHead'), /1 item\s*waiting from 1 cadet · ₹300/);
   await flush(a);
 
   // The CQMS and the administrator changing different prices at the same time keep both
@@ -2346,7 +2363,7 @@ test('cadets send late/absence requests with a screenshot; sergeants and above a
   noErrors(admin, c, l, g);
 }));
 
-test('uniform: cadets ask for their own items and pay with the QR and a screenshot; CQMS approves before they can mark it received', () => withBrowser(async browser => {
+test('uniform: a cadet asks (no withdrawing), is told when it is ordered and arrives, pays with the QR and a screenshot; CQMS is told and marks it paid; unpaid collections are reported', () => withBrowser(async browser => {
   const db = makeDb();
   const admin = await openAs(browser, db, 'user-a');
   await run(admin, () => app.updateCadetField('cadet-5', 'rank', 'CQMS'));
@@ -2354,12 +2371,14 @@ test('uniform: cadets ask for their own items and pay with the QR and a screensh
   db.account('user-q', { cadetId: 'cadet-5' }).account('user-c', { cadetId: 'cadet-3' });
   db.tables.cadetflow_push_subscriptions.push({ endpoint: 'https://push.example/q', p256dh: 'p', auth: 'a', user_id: 'user-q' },
     { endpoint: 'https://push.example/c', p256dh: 'p', auth: 'a', user_id: 'user-c' });
+  const pushesTo = (u, title) => db.pushes.filter(p => p.userId === u && (!title || p.payload.title === title));
 
   // CQMS sets prices and where to pay: a QR code that stays until it is changed
   const q = await openAs(browser, db, 'user-q');
   await run(q, () => switchCadetFlowPage('uniform'));
   await q.fill('#uniPriceList input[data-key="beret"]', '300');
   await q.fill('#uniPriceList input[data-key="hackle"]', '40');
+  await q.fill('#uniPriceList input[data-key="dms"]', '1200');
   await run(q, () => saveUniformPrices());
   await q.waitForSelector('#uniPaySettings input[placeholder="e.g. name@okaxis"]');
   await q.fill('#uniPaySettings input[placeholder="Name on the account"]', 'NCC Unit Fund');
@@ -2373,23 +2392,55 @@ test('uniform: cadets ask for their own items and pay with the QR and a screensh
   assert.ok(db.files.has(where.qr), 'the QR code is stored');
   await flush(q);
 
-  // The cadet asks for a beret and a hackle; CQMS is told
+  // The order date: everyone is told once, and cadets see it
+  const d = new Date(Date.now() + 5 * 86400000), date = d.toISOString().slice(0, 10);
+  await q.fill('#uniDeadlineInput', date);
+  await q.click('#uniDeadlineEdit button:has-text("Set date")');
+  await waitToast(q, 'Order date set');
+  assert.equal(db.tables.cadetflow_settings.find(s => s.key === 'uniformDeadline').value.date, date);
+  assert.equal(pushesTo('user-c', 'Uniform order').length, 1);
+  assert.deepEqual(await db.api('user-q', 'setUniformDeadline', { date }), { ok: true, told: 0 }, 'the same date is announced once');
+  await assert.rejects(db.api('user-c', 'setUniformDeadline', { date }), /CQMS/);
+
+  // The cadet asks for a beret, DMS boots and a hackle: one notification to CQMS for all three
   const c = await openAs(browser, db, 'user-c');
   await run(c, () => switchCadetFlowPage('uniform'));
+  await c.waitForFunction(() => !document.getElementById('uniDeadline').classList.contains('hidden'));
+  assert.match(await c.textContent('#uniDeadline'), /CQMS orders on/);
   assert.match(await c.textContent('#uniMine'), /My uniform[\s\S]*You have not asked for anything yet/);
-  await run(c, () => { toggleAskItem('beret'); toggleAskItem('hackle'); });
-  await c.fill('#uniAskSize', '57');
+  await run(c, () => { toggleAskItem('beret'); toggleAskItem('dms'); toggleAskItem('hackle'); });
   await c.click('#uniAskBtn');
-  await waitToast(c, 'Asked for 2 items');
+  await waitToast(c, 'Enter your beret size');
+  await c.fill('#uniAskSize-beret', '57');
+  await c.fill('#uniAskSize-dms', '8');
+  await c.click('#uniAskBtn');
+  await waitToast(c, 'Asked for 3 items');
   const mine = () => db.row.state.uniform.filter(r => r.cadetId === 'cadet-3');
-  assert.deepEqual(mine().map(r => [r.item, r.size || '', r.status, r.self]).sort(), [['beret', '57', 'requested', true], ['hackle', '', 'requested', true]]);
-  assert.deepEqual(db.pushes.map(p => [p.userId, p.payload.title]), [['user-q', 'Uniform request']]);
-  const beret = mine().find(r => r.item === 'beret').id, hackle = mine().find(r => r.item === 'hackle').id;
-  const received = id => c.click(`#uniMine button[data-id="${id}"]:has-text("Received")`);
-  await received(beret);
-  assert.match(await c.textContent('#uniMine'), /CQMS has not placed the order yet/);
+  assert.deepEqual(mine().map(r => [r.item, r.size || '', r.status, r.self]).sort(), [['beret', '57', 'requested', true], ['dms', '8', 'requested', true], ['hackle', '', 'requested', true]]);
+  assert.equal(pushesTo('user-q', 'New uniform request').length, 1);
+  const asked = pushesTo('user-q', 'New uniform request')[0].payload.body;
+  assert.match(asked, /^CDT Samahith M Rao asked for 3 items: /);
+  for (const x of ['Beret (size 57)', 'DMS boots (size 8)', 'Hackle']) assert.ok(asked.includes(x), x);
+  const id = item => mine().find(r => r.item === item).id;
+  const beret = id('beret'), hackle = id('hackle'), dms = id('dms');
+  // No withdrawing, no marking collected, nothing to pay before CQMS has it
+  assert.equal(await c.locator('#uniMine button:has-text("Withdraw")').count(), 0);
+  assert.equal(await c.locator('#uniMine button:has-text("Received")').count(), 0);
+  await assert.rejects(db.api('user-c', 'uniformCancel', { id: beret }), /cannot be withdrawn/);
+  await assert.rejects(db.api('user-c', 'uniformReceived', { id: beret }), /CQMS marks items collected/);
+  assert.equal(await c.textContent('#uniMinePay'), '', 'nothing to pay yet');
+  await assert.rejects(db.api('user-c', 'uniformPay', { ids: [beret], image: 'data:image/png;base64,' + PNG.toString('base64') }), /once the CQMS has received/);
 
-  // Paying: the total, the QR and the UPI ID; the screenshot is for the beret only
+  // CQMS orders everything: the cadet is told; then the beret and hackle come from the shop
+  await refresh(q);
+  await run(q, () => placeUniformOrder(true));
+  assert.equal(pushesTo('user-c', 'Uniform ordered').length, 1, 'one notification for the cadet');
+  await run(q, ids => { ids.forEach(x => toggleUniformSel(x, true)); return markUniformOrder('receive'); }, [beret, hackle]);
+  assert.match(pushesTo('user-c', 'Uniform ready to collect')[0].payload.body, /Beret \(size 57\), Hackle have arrived\. Collect from the CQMS at your next parade\. Pay Rs 340 with the QR code/);
+
+  // The cadet pays: the total, the QR and the UPI ID; the screenshot is for the beret only
+  await refresh(c);
+  assert.match(await c.textContent('#uniMine'), /With CQMS: collect it at your next parade/);
   await c.waitForSelector('#uniMinePay img[alt="QR code to pay"]');
   assert.match(await c.textContent('#uniMinePay'), /To pay\s*₹340[\s\S]*NCC Unit Fund[\s\S]*nccunit@sbi/);
   await c.uncheck(`#uniMinePay input[data-id="${hackle}"]`);
@@ -2399,48 +2450,45 @@ test('uniform: cadets ask for their own items and pay with the QR and a screensh
   const b = () => db.row.state.uniform.find(r => r.id === beret);
   assert.equal(b().pay.status, 'submitted');
   assert.ok(db.files.has(b().pay.file));
-  assert.equal(db.pushes.at(-1).payload.title, 'Payment to check');
-  assert.match(db.pushes.at(-1).payload.body, /CDT Samahith M Rao paid Rs 300 for Beret \(size 57\)/);
+  assert.equal(db.pushes.at(-1).payload.title, 'Uniform payment');
+  assert.match(db.pushes.at(-1).payload.body, /CDT Samahith M Rao has paid Rs 300 for 1 item \(Beret \(size 57\)\)/);
 
-  // CQMS places the order and it arrives; until the payment is approved the cadet can't collect
+  // CQMS hands both over (the hackle is not paid yet), checks the screenshot and marks it paid
   await refresh(q);
-  await run(q, () => placeUniformOrder());
-  await flush(q); await refresh(c);
-  await received(beret);
-  assert.match(await c.textContent('#uniMine'), /CQMS has not received the order yet/);
-  await run(q, () => markUniformOrderArrived());
-  await flush(q); await refresh(c);
-  await received(beret);
-  assert.match(await c.textContent('#uniMine'), /CQMS has not approved your payment yet/);
-  await received(hackle);
-  assert.match(await c.textContent('#uniMine'), /Pay for it first and upload the payment screenshot/);
-  await assert.rejects(db.api('user-c', 'uniformReceived', { id: beret }), /CQMS has not approved your payment yet/);
-
-  // CQMS looks at the screenshot and approves the payment; the cadet is told
-  await refresh(q);
+  await run(q, () => markUniformOrder('collect'));
+  await flush(q);
+  assert.equal(b().status, 'received');
+  assert.equal(db.row.state.uniform.find(r => r.id === dms).status, 'received', 'collecting straight from the shop counts as received too');
   assert.match(await q.textContent('#uniPayChecks'), /Payments to check\s*1[\s\S]*CDT Samahith M Rao\s*₹300/);
   await q.click('#uniPayChecks button:has-text("Screenshot")');
   await q.waitForFunction(() => document.getElementById('imageView').src.startsWith('data:image/'));
   await run(q, () => app.closeModal('imageModal'));
-  await q.click('#uniPayChecks button:has-text("Approve")');
-  await waitToast(q, 'Payment approved');
+  await q.click('#uniPayChecks button:has-text("Paid")');
+  await waitToast(q, 'Marked paid');
   assert.equal(b().pay.status, 'approved');
   assert.deepEqual([db.pushes.at(-1).userId, db.pushes.at(-1).payload.title], ['user-c', 'Payment approved']);
+  assert.equal(b().pay.file, undefined, 'the screenshot is deleted once approved');
+  assert.equal([...db.files.keys()].some(k => k.startsWith('pay/')), false);
   assert.equal(await q.isVisible('#uniPayChecks'), false, 'nothing left to check');
 
-  // The cadet collects it and marks it received; the screenshot is no longer kept
-  await refresh(c);
-  await received(beret);
-  await waitToast(c, 'Marked received');
-  assert.equal(b().status, 'received');
-  assert.equal(b().pay.file, undefined);
-  assert.equal([...db.files.keys()].some(k => k.startsWith('pay/')), false);
+  // Collected but not paid: CQMS hears after a day (once per cadet), and again after 3 days
+  const ago = h => { db.row.state.uniform.filter(r => r.cadetId === 'cadet-3' && r.status === 'received').forEach(r => { r.receivedAt = Date.now() - h * 3600000; }); };
+  assert.equal((await db.api(null, 'remind')).uniform, 0, 'not yet');
+  ago(25);
+  assert.equal((await db.api(null, 'remind')).uniform, 1);
+  assert.match(pushesTo('user-q', 'Uniform not paid')[0].payload.body, /CDT Samahith M Rao collected (Hackle, DMS boots \(size 8\)|DMS boots \(size 8\), Hackle) a day ago and has not paid Rs 1,240 yet/);
+  assert.equal((await db.api(null, 'remind')).uniform, 0, 'once');
+  ago(73);
+  assert.equal((await db.api(null, 'remind')).uniform, 1);
+  assert.match(pushesTo('user-q', 'Uniform not paid')[1].payload.body, /3 days ago/);
 
   // A payment that is not accepted: the cadet sees why and can send it again
-  assert.match(await c.textContent('#uniMinePay'), /To pay\s*₹0/, 'the hackle is still unticked');
+  await refresh(c);
+  assert.match(await c.textContent('#uniMinePay'), /To pay\s*₹1,200/, 'the hackle is still unticked');
   await c.check(`#uniMinePay input[data-id="${hackle}"]`);
   await c.setInputFiles('#uniMinePay input[type=file]', { name: 'paid.png', mimeType: 'image/png', buffer: PNG });
   await waitToast(c, 'Payment screenshot sent');
+  assert.match(db.pushes.at(-1).payload.body, /has paid Rs 1,240 for 2 items/);
   await refresh(q);
   await setPrompt(q, 'Amount not received');
   await q.click('#uniPayChecks button:has-text("Not accepted")');
@@ -2450,6 +2498,7 @@ test('uniform: cadets ask for their own items and pay with the QR and a screensh
   assert.match(await c.textContent('#uniMinePay'), /send again/);
   assert.equal(db.pushes.at(-1).payload.title, 'Payment not accepted');
   await assert.rejects(db.api('user-c', 'payDecide', { proofId: 'x', ok: true }), /CQMS/);
+  await assert.rejects(db.api('user-c', 'uniformTell', { stage: 'arrived', ids: [beret] }), /CQMS/);
 
   // A QR picture that does not load is fetched again once, not over and over
   const qrFile = db.files.get(db.tables.cadetflow_settings.find(s => s.key === 'payment').value.qr);
@@ -2460,16 +2509,6 @@ test('uniform: cadets ask for their own items and pay with the QR and a screensh
   await c.waitForFunction(() => UPAY.qrRetryAt > 0);
   await c.waitForTimeout(1500);
   assert.equal(payInfoCalls() - callsBefore, 2, 'one fetch, then one more after the picture failed');
-
-  // Something not ordered yet can be withdrawn
-  await c.click('#uniAsk summary');
-  await run(c, () => toggleAskItem('socks'));
-  await c.click('#uniAskBtn');
-  await waitToast(c, 'Asked for 1 item');
-  const socks = mine().find(r => r.item === 'socks').id;
-  await c.click(`#uniMine button[data-id="${socks}"]:has-text("Withdraw")`);
-  await waitToast(c, 'Request withdrawn');
-  assert.equal(mine().some(r => r.item === 'socks'), false);
   noErrors(admin, q, c);
 }));
 
@@ -2508,19 +2547,39 @@ test('server rules: who gets a parade notification, which screenshots go, when i
     u('3', 'arrived', { status: 'approved', proofId: 'P2', file: 'f2' }),
     u('4', 'ordered', { status: 'rejected', proofId: 'P3', file: 'f3', at: now - 40 * 86400000, decidedAt: now - 31 * 86400000 }),
     u('5', 'ordered', { status: 'rejected', proofId: 'P4', file: 'f4', at: now - 40 * 86400000, decidedAt: now - 2 * 86400000 }),
-  ], now), ['P1', 'P3']);
+    u('6', 'arrived', { status: 'submitted', proofId: 'P5', file: 'f5' }),
+  ], now), ['P1', 'P2', 'P3'], 'approved screenshots go at once, collected or not');
 
   const prices = [{ id: 'beret', price: 300 }, { id: 'lanyard', price: 0 }];
   const block = r => rules.uniformReceiveBlock({ item: 'beret', qty: 1, ...r }, prices);
-  assert.equal(block({ status: 'requested' }), 'CQMS has not placed the order yet.');
-  assert.equal(block({ status: 'ordered', pay: { status: 'approved' } }), 'CQMS has not received the order yet.');
-  assert.equal(block({ status: 'arrived' }), 'Pay for it first and upload the payment screenshot.');
-  assert.equal(block({ status: 'arrived', pay: { status: 'submitted' } }), 'CQMS has not approved your payment yet.');
-  assert.equal(block({ status: 'arrived', pay: { status: 'approved' } }), '');
-  assert.equal(block({ status: 'arrived', paid: true }), '', 'older entries marked paid');
-  assert.equal(block({ status: 'arrived', item: 'lanyard' }), '', 'free items need no payment');
-  assert.equal(block({ status: 'arrived', item: 'belt' }), 'CQMS has not set a price for this item yet, so it cannot be paid.');
-  assert.equal(block({ status: 'received' }), 'Already received.');
+  assert.equal(block({ status: 'requested' }), 'CQMS has not ordered it yet.');
+  assert.equal(block({ status: 'ordered', pay: { status: 'approved' } }), 'CQMS has not received it from the shop yet.');
+  assert.equal(block({ status: 'arrived' }), '', 'collecting does not wait for payment');
+  assert.equal(block({ status: 'received' }), 'Already collected.');
+
+  // What is owed, and who the CQMS hears about when collected items stay unpaid
+  assert.equal(rules.uniformOwes({ item: 'beret', status: 'ordered' }, prices), false, 'nothing is owed before the CQMS has it');
+  assert.equal(rules.uniformOwes({ item: 'beret', status: 'arrived' }, prices), true);
+  assert.equal(rules.uniformOwes({ item: 'beret', status: 'received', pay: { status: 'approved' } }, prices), false);
+  assert.equal(rules.uniformOwes({ item: 'lanyard', status: 'received' }, prices), false, 'free items');
+  const H = 3600000;
+  const st = { uniformPrices: prices, uniform: [
+    { id: 'a', cadetId: 'c1', item: 'beret', size: '57', qty: 1, status: 'received', receivedAt: now - 30 * H },
+    { id: 'b', cadetId: 'c1', item: 'beret', size: '57', qty: 2, status: 'received', receivedAt: now - 2 * H },
+    { id: 'c', cadetId: 'c2', item: 'beret', qty: 1, status: 'received', receivedAt: now - 80 * H },
+    { id: 'd', cadetId: 'c3', item: 'beret', qty: 1, status: 'received', receivedAt: now - 30 * H, pay: { status: 'submitted' } },
+    { id: 'e', cadetId: 'c4', item: 'beret', qty: 1, status: 'received', receivedAt: now - 3 * H },
+    { id: 'f', cadetId: 'c5', item: 'beret', qty: 1, status: 'arrived', arrivedAt: now - 90 * H },
+  ] };
+  assert.deepEqual(rules.uniformUnpaidDue(st, now).map(x => [x.cadetId, x.stages, x.amount]), [['c1', [1], 900], ['c2', [1, 2], 300]],
+    'a day after collecting, again after 3 days; a screenshot waiting to be checked or items not collected do not count');
+  // Order date: everyone the evening before (from 6 pm India time), the CQMS on the day (from 9 am)
+  const ist = (d, h) => Date.parse(`${d}T${String(h).padStart(2, '0')}:00:00+05:30`);
+  assert.deepEqual(rules.uniformDeadlineDue('2026-12-10', ist('2026-12-09', 17)), []);
+  assert.deepEqual(rules.uniformDeadlineDue('2026-12-10', ist('2026-12-09', 19)), ['eve']);
+  assert.deepEqual(rules.uniformDeadlineDue('2026-12-10', ist('2026-12-10', 10)), ['day']);
+  assert.deepEqual(rules.uniformDeadlineDue('', ist('2026-12-10', 10)), []);
+  assert.ok(rules.UNIFORM_ITEMS.find(i => i.key === 'dms').sized, 'DMS boots have sizes');
 });
 
 test('regimental numbers: set in the roster editor (capitals, no spaces, no duplicates), shown with the rank on the profile', () => withBrowser(async browser => {
@@ -2608,7 +2667,7 @@ test('the database keeps the roster and deleting tasks to the administrator, and
   const cqms = await openAs(browser, db, 'user-q');
   assert.equal(await handSave(cqms, 'rank'), '42501: Only the administrator can change the roster.');
   assert.equal(await handSave(cqms, 'price'), 'saved');
-  await run(cqms, () => setUniformArrived('uni-old', true));
+  await run(cqms, async () => { switchCadetFlowPage('uniform'); await markUniformOrder('receive'); });
   await flush(cqms);
   assert.equal(db.row.state.uniform.find(r => r.id === 'uni-old').status, 'arrived');
 
@@ -3232,7 +3291,7 @@ test('uniform payment summary for the CQMS, and the activity log page with searc
   const db = makeDb();
   const admin = await openAs(browser, db, 'user-a');
   await run(admin, () => {
-    const base = { item: 'beret', qty: 1, status: 'ordered', orderId: 'order-1', orderedAt: Date.now() - 86400000, unitPrice: 300, requestedAt: Date.now() - 2 * 86400000 };
+    const base = { item: 'beret', qty: 1, status: 'arrived', orderId: 'order-1', orderedAt: Date.now() - 86400000, unitPrice: 300, requestedAt: Date.now() - 2 * 86400000 };
     app.state.uniform = normalizeUniform([
       { ...base, id: 'u1', cadetId: 'cadet-1', pay: { status: 'approved', proofId: 'p1', at: Date.now() } },
       { ...base, id: 'u2', cadetId: 'cadet-2', pay: { status: 'submitted', proofId: 'p2', at: Date.now() } },
@@ -3245,7 +3304,7 @@ test('uniform payment summary for the CQMS, and the activity log page with searc
   });
   await admin.waitForTimeout(800); // money counts up
   const tiles = await admin.$$eval('#uniPaySummary .pay-tile', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
-  assert.deepEqual(tiles, ['Billed₹900', 'Collected₹300', 'To check₹300', 'Not paid₹300']);
+  assert.deepEqual(tiles, ['Billed₹900', 'Paid₹300', 'To check₹300', 'Not paid₹300']);
   assert.match(await admin.textContent('#uniPaySummary'), /Who still owes \(1\)/);
 
   // Activity log

@@ -658,7 +658,7 @@
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=03c996e140">
+  <link rel="stylesheet" href="cadetflow.css?v=2a220f9063">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
@@ -832,7 +832,7 @@
         </button>
         <button type="button" class="tool-row" style="--i:4" onclick="switchCadetFlowPage('uniform')" aria-label="Open Uniform requests">
           <span class="tool-name">Uniform</span>
-          <span class="tool-desc">Berets, hackles, badges and more, collected into one order at a time. CQMS sees exactly what to buy and who it is for.</span>
+          <span class="tool-desc">Berets, DMS boots, hackles, badges and more. Ask any time; CQMS orders, you are told when to collect and what to pay.</span>
           <span class="tool-stat" id="homeStatUniform"><b>–</b><small>to order</small></span>
         </button>
         <button type="button" class="tool-row" style="--i:5" onclick="switchCadetFlowPage('learn')" aria-label="Open Learn">
@@ -1313,8 +1313,9 @@
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
         <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">CQMS</p>
         <h2 id="uniformHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Uniform orders</h2>
-        <p class="text-sm text-slate-400 mt-1">Ask for what you need below; it goes into the next order. CQMS places the order and marks it arrived. Pay with the QR code and upload the payment screenshot; once CQMS approves the payment you can collect the item and mark it received.</p>
-        <p id="uniformViewOnly" class="hidden mt-3 text-xs text-slate-500">Only the CQMS (and the administrator) can place orders, approve payments and change prices.</p>
+        <p class="text-sm text-slate-400 mt-1">Ask for what you need at any time. CQMS orders it and you are told. When it is with CQMS you are told to collect it at your next parade and how much to pay: pay with the QR code and upload the screenshot here.</p>
+        <p id="uniDeadline" class="hidden mt-3 px-3 py-2 rounded-xl border border-amber-700/50 bg-amber-950/20 text-sm text-amber-200"></p>
+        <p id="uniformViewOnly" class="hidden mt-3 text-xs text-slate-500">Only the CQMS (and the administrator) can order, mark items received, collected and paid, and change prices.</p>
       </div>
 
       <div id="uniMine" class="cadet-only bg-slate-900 rounded-2xl border border-sky-900/60 p-4 sm:p-5 space-y-3" aria-labelledby="uniMineHeading"></div>
@@ -1323,21 +1324,32 @@
 
       <div id="uniformContent" class="hidden space-y-4">
         <div id="uniPaySummary" class="uni-edit bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniPaySumHeading"></div>
-        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniOrderHeading">
+        <div id="uniCartCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniCartHeading">
+          <div>
+            <h3 id="uniCartHeading" class="font-extrabold text-white">To order</h3>
+            <div id="uniCartHead" class="mt-0.5"></div>
+          </div>
+          <div id="uniCartItems" class="border border-slate-800 rounded-xl divide-y divide-slate-800 overflow-hidden bg-slate-950"></div>
+          <div id="uniCartActions" class="flex flex-wrap items-center gap-2"></div>
+          <div id="uniDeadlineEdit" class="uni-edit flex flex-wrap items-end gap-2 pt-1"></div>
+          <div id="uniCartWho" class="uni-edit hidden"></div>
+        </div>
+
+        <div id="uniOrdersCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniOrderHeading">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="uniOrderHeading" class="font-extrabold text-white">Order</h3>
+            <h3 id="uniOrderHeading" class="font-extrabold text-white">Orders</h3>
             <select id="uniOrderSelect" onchange="selectUniformOrder(this.value)" aria-label="Which order" class="max-w-full px-2 py-2 bg-slate-950 border border-slate-700 text-white rounded-xl text-xs"></select>
           </div>
           <div id="uniOrderHead"></div>
-          <div id="uniOrderItems" class="border border-slate-800 rounded-xl divide-y divide-slate-800 overflow-hidden"></div>
-          <div id="uniBill" class="hidden border border-slate-800 rounded-xl bg-slate-950 p-3"></div>
+          <div id="uniOrderItems" class="border border-slate-800 rounded-xl overflow-hidden bg-slate-950"></div>
           <div id="uniOrderActions" class="flex flex-wrap items-center gap-2"></div>
+          <div id="uniBill" class="hidden border border-slate-800 rounded-xl bg-slate-950 p-3"></div>
         </div>
 
         <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniPriceHeading">
           <div>
             <h3 id="uniPriceHeading" class="font-extrabold text-white">Prices</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Price of one of each item in rupees, used for the bill. One price for all beret sizes. A placed order keeps the prices it was placed at.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Price of one of each item in rupees, used for the bill. One price for all sizes. A placed order keeps the prices it was placed at.</p>
           </div>
           <div id="uniPriceList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
           <div class="uni-edit flex flex-wrap items-end gap-2 pt-1">
@@ -1362,7 +1374,7 @@
         </div>
 
         <div class="uni-edit bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="uniNewHeading">
-          <h3 id="uniNewHeading" class="font-extrabold text-white">Add to the next order for other cadets</h3>
+          <h3 id="uniNewHeading" class="font-extrabold text-white">Ask for items on behalf of cadets</h3>
           <div class="grid lg:grid-cols-2 gap-5">
             <div class="space-y-2 min-w-0">
               <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-300">1 · Cadets</span><span id="uniPickCount" class="text-[11px] font-bold text-slate-500">No cadet picked</span></div>
@@ -1379,7 +1391,7 @@
               <datalist id="uniCustomList"></datalist>
               <input type="text" id="uniCustom" list="uniCustomList" maxlength="60" placeholder="What is it? e.g. Cap badge, whistle cord" class="hidden w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500">
               <div id="uniSizes" class="hidden space-y-1.5">
-                <span class="block text-[11px] font-bold text-slate-400">Beret size for each cadet</span>
+                <span class="block text-[11px] font-bold text-slate-400">Size for each cadet</span>
                 <div id="uniSizeList" class="grid sm:grid-cols-2 gap-1.5"></div>
               </div>
               <div class="grid grid-cols-[84px_1fr] gap-2">
@@ -1392,11 +1404,12 @@
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <p id="uniNewSummary" class="text-[11px] text-slate-500"></p>
-                <button type="button" onclick="createUniformRequests()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Add to next order</button>
+                <button type="button" onclick="createUniformRequests()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Add to "To order"</button>
               </div>
             </div>
           </div>
         </div>
+        <div id="uniWipe" class="hidden bg-slate-900 rounded-2xl border border-rose-900/50 p-4 sm:p-5"></div>
       </div>
     </section>
     <section id="directoryPage" class="hidden space-y-4" aria-labelledby="directoryHeading">
@@ -3098,7 +3111,7 @@
         this.syncBase = null; this.remoteVersion = null; this.hasUnsyncedChanges = false; this.localSeedState = null;
         if (!this.state.cadets.length && !this.state.events.length && !(this.state.parades || []).length) return;
         this.applyState({ cadets: [], events: [], activeEventId: null, history: [], duties: [], uniform: [], uniformPrices: [], parades: [] });
-        REQ.list = []; REQ.at = 0; ACC.list = null; ACC.import = null; ACC.results = null; UPAY.info = null; UPAY.draft = null; UPAY.why = null; UPAY.skip.clear();
+        REQ.list = []; REQ.at = 0; ACC.list = null; ACC.import = null; ACC.results = null; UPAY.info = null; UPAY.draft = null; UPAY.skip.clear();
         document.querySelectorAll('.fixed.inset-0:not(#gate)').forEach(m => m.classList.add('hidden'));
         this.rerenderAfterRemote();
       }
@@ -7758,22 +7771,31 @@
 
     // ==================== UNIFORM ORDERS (CQMS) ====================
     // app.state.uniform: one entry per cadet per item:
-    //   { id, cadetId, item, custom?, size? (berets only, each cadet's own), qty, note?, self? (asked by the cadet),
+    //   { id, cadetId, item, custom?, size? (sized items only: beret, DMS boots), qty, note?, self? (asked by the cadet),
     //     status: 'requested' | 'ordered' | 'arrived' | 'received', orderId?, requestedAt, requestedBy,
-    //     orderedAt?, orderedBy?, arrivedAt?, receivedAt?, receivedBy?,
+    //     orderedAt?, orderedBy?, arrivedAt?, receivedAt?, receivedBy?, unitPrice?,
     //     pay?: { status: 'submitted' | 'approved' | 'rejected', proofId?, file? (screenshot on the server), at, by?,
     //             approvedAt?, approvedBy?, note?, cash? },
     //     amount?, paid? (amount/paid only on older entries) }
-    // Cadets ask for their own items, upload a payment screenshot and mark items received through the
-    // server (cadetflow-api); the CQMS places orders, marks them arrived and approves payments here.
-    // An item can be marked received once it has arrived and (if it has a price) its payment is approved.
-    // Everything still 'requested' is the NEXT ORDER. Placing it stamps one orderId on all of
-    // those requests; orders are worked out from these ids, so no separate list is stored.
-    // Totals are grouped by item (and beret size), ready for per-item prices and a bill later.
+    // It works like a shopping cart:
+    //   1. Cadets ask for items at any time (cadetflow-api uniformRequest); the CQMS gets one notification per ask.
+    //      Cadets cannot withdraw what they asked for.
+    //   2. "To order" shows item totals only (no names), sized items split by size. The CQMS ticks
+    //      items into the cart and orders them, or orders everything. Each order gets its own order
+    //      id and bill, however many items it has. Cadets are told their items were ordered.
+    //   3. In an order the CQMS marks items received from the shop ('arrived'; cadets are told to collect
+    //      at their next parade and what to pay), collected ('received') and paid, one by one, picked
+    //      or all at once. Collecting does not wait for payment.
+    //   4. Cadets pay with the QR code and upload the screenshot; the CQMS is told "X paid Rs Y for N
+    //      items" and approves it (the screenshot is then deleted to save storage).
+    // The server reminds everyone the evening before the order date (cadetflow_settings uniformDeadline)
+    // and tells the CQMS about items collected but not paid after a day and again after 3 days.
     const UNIFORM_ITEMS = [
-      { key: 'hackle', label: 'Hackle' }, { key: 'beret', label: 'Beret', sized: true }, { key: 'nameplate', label: 'Nameplate' },
+      { key: 'hackle', label: 'Hackle' }, { key: 'beret', label: 'Beret', sized: true, sizeLabel: 'Beret size', sizeHint: 'e.g. 57' },
+      { key: 'nameplate', label: 'Nameplate' },
       { key: 'ncc-badge', label: 'NCC badge' }, { key: 'camp-badge', label: 'Camp badge' }, { key: 'lanyard', label: 'Lanyard' },
       { key: 'shoelace', label: 'Shoelace' }, { key: 'socks', label: 'Socks' }, { key: 'belt', label: 'Belt' },
+      { key: 'dms', label: 'DMS boots', sized: true, sizeLabel: 'DMS size', sizeHint: 'e.g. 8' },
       { key: 'custom', label: 'Something else' }
     ];
     const UNIFORM_STATUS = ['requested', 'ordered', 'arrived', 'received'];
@@ -7797,12 +7819,14 @@
       }).sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
     }
     function uniformLabel(r) { return r.item === 'custom' ? (String(r.custom || '').trim() || 'Other item') : (UNIFORM_ITEMS.find(i => i.key === r.item)?.label || r.item); }
-    /** Label with the beret size, e.g. "Beret (size 57)". */
+    /** Label with the size, e.g. "Beret (size 57)". */
     function uniformFullLabel(r) { return uniformLabel(r) + (r.size ? ` (size ${r.size})` : ''); }
     /** Requests for the same thing group together (custom items by their name). */
     function uniformKey(r) { return r.item === 'custom' ? 'custom:' + uniformLabel(r).toLowerCase() : r.item; }
     function rupees(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
-    const UNI = { order: 'next', open: new Set(), pick: new Set(), items: new Set(), sizes: {} };
+    // order: the placed order being looked at; cart: picked lines in "To order" (item key, or key|size);
+    // sel: picked requests in the order; sizes: { cadetId: { item: size } } in the CQMS's add form.
+    const UNI = { order: '', open: new Set(), pick: new Set(), items: new Set(), sizes: {}, cart: new Set(), sel: new Set() };
     function uniformRequests() { return (typeof app !== 'undefined' && app && app.state && Array.isArray(app.state.uniform)) ? app.state.uniform : []; }
     function uniformCadet(id) { return (typeof app !== 'undefined' && app && app.state ? app.state.cadets : []).find(c => c.id === id) || null; }
     function uniformCadetName(id) { const c = uniformCadet(id); return c ? `${c.rank || 'CDT'} ${c.name}` : 'Removed cadet'; }
@@ -7874,20 +7898,20 @@
         o.number = i + 1;
         o.received = o.requests.filter(r => r.status === 'received').length;
         o.arrived = o.requests.filter(r => r.status === 'arrived' || r.status === 'received').length;
+        o.paid = o.requests.filter(r => uniformPaidOk(r) || uniformUnitPrice(r) === 0).length;
       });
       return list.reverse();
     }
     function uniformNextRequests() { return uniformRequests().filter(r => r.status === 'requested'); }
-    /** The order being looked at: { id: 'next' | orderId, requests, placed?, number?, ... } */
+    /** The placed order being looked at (the newest when none was picked), or null when there is none. */
     function uniformCurrentOrder() {
-      if (UNI.order !== 'next') {
-        const o = uniformOrders().find(x => x.id === UNI.order);
-        if (o) return { ...o, placed: true };
-        UNI.order = 'next';
-      }
-      return { id: 'next', placed: false, requests: uniformNextRequests() };
+      const orders = uniformOrders();
+      const o = orders.find(x => x.id === UNI.order) || orders[0];
+      if (!o) { UNI.order = ''; return null; }
+      if (o.id !== UNI.order) { UNI.order = o.id; UNI.sel.clear(); }
+      return { ...o, placed: true };
     }
-    /** Item totals for a set of requests, in the usual item order; berets split by size. */
+    /** Item totals for a set of requests, in the usual item order; sized items split by size. */
     function uniformGroups(list) {
       const groups = new Map();
       list.forEach(r => {
@@ -7909,17 +7933,20 @@
       renderUniformHomeStat();
       if (!page || page.classList.contains('hidden') || typeof app === 'undefined' || !app || !app.state) return;
       // Every member sees the orders and asks for their own items; only the CQMS (and the
-      // administrator) place orders, approve payments and change prices.
+      // administrator) order, mark items received, collected and paid, and change prices.
       const cqms = app.can('uniform');
       document.getElementById('uniformContent').classList.remove('hidden');
       document.getElementById('uniformViewOnly').classList.toggle('hidden', cqms);
       if (cqms) { renderUniformPicker(); renderUniformItemChips(); }
+      renderUniformDeadline();
       renderUniformMine();
       renderUniformPayChecks();
+      renderUniformCart();
       renderUniformOrder();
       renderUniformPrices();
       renderUniformPaySettings();
       renderUniPaySummary();
+      renderUniformWipe();
       loadPayInfo();
     }
     function renderUniformHomeStat() {
@@ -7928,80 +7955,239 @@
       el.innerHTML = `<b>${n}</b><small>${n === 1 ? 'item to order' : 'items to order'}</small>`;
     }
 
-    // ---- The order view: next order or a placed one
-    function selectUniformOrder(id) { UNI.order = id || 'next'; renderUniformOrder(); }
+    // ---- Order date (kept on the server, so cadets can be reminded the day before)
+    function uniformDeadline() {
+      const d = UPAY.info?.deadline || '';
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= ymd(new Date()) ? d : '';
+    }
+    function uniformDayText(date) {
+      const t = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1);
+      const tomorrow = ymd(tm);
+      const day = new Date(`${date}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+      return date === t ? `today (${day})` : date === tomorrow ? `tomorrow (${day})` : day;
+    }
+    function renderUniformDeadline() {
+      const el = document.getElementById('uniDeadline'); if (!el) return;
+      const d = uniformDeadline();
+      el.classList.toggle('hidden', !d);
+      el.innerHTML = d ? `CQMS orders on <b class="text-white">${escapeHtml(uniformDayText(d))}</b>. Ask for what you need before then.` : '';
+    }
+    async function saveUniformDeadline(clear) {
+      if (!app.can('uniform')) return;
+      const input = document.getElementById('uniDeadlineInput');
+      const date = clear ? '' : (input?.value || '');
+      if (!clear && !date) { app.showToast('Pick a date.'); input?.focus(); return; }
+      if (!clear && date < ymd(new Date())) { app.showToast('Pick today or a later date.'); return; }
+      UPAY.busy = 'deadline'; renderUniformCart();
+      try {
+        const r = await api('setUniformDeadline', { date });
+        app.showToast(clear ? 'Order date removed.' : `Order date set to ${uniformDayText(date)}.${r.told ? ' Everyone was told.' : ''} They are reminded the evening before.`);
+      } catch (e) { app.showToast(e.message); }
+      finally { UPAY.busy = null; }
+      await loadPayInfo(true);
+      renderUniformPage();
+    }
+
+    // ---- To order: item totals, no names. Tick lines into the cart and order them.
+    const uniformCartKey = r => uniformSized(r.item) ? `${uniformKey(r)}|${r.size || 'Size not given'}` : uniformKey(r);
+    function uniformCartPicked() { return uniformNextRequests().filter(r => UNI.cart.has(uniformCartKey(r))); }
+    function uniformCartTotal(list) { return list.reduce((s, r) => s + (uniformCost(r) || 0), 0); }
+    function renderUniformCart() {
+      const host = document.getElementById('uniCartItems'); if (!host) return;
+      const next = uniformNextRequests();
+      const keys = new Set(next.map(uniformCartKey));
+      [...UNI.cart].forEach(k => { if (!keys.has(k)) UNI.cart.delete(k); });
+      const groups = uniformGroups(next);
+      const sizeText = s => s === 'Size not given' ? s : 'Size ' + s;
+      const each = g => { const p = uniformPriceOf(g.key); return p != null ? `${escapeHtml(rupees(p))} each` : 'no price'; };
+      host.innerHTML = groups.length ? groups.map(g => {
+        const k = escapeHtml(g.key);
+        if (!g.sizes.length) {
+          return `<label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-slate-900 ${UNI.cart.has(g.key) ? 'bg-amber-950/20' : ''}">
+            <input type="checkbox" class="cadet-cb shrink-0" data-k="${k}" ${UNI.cart.has(g.key) ? 'checked' : ''} onchange="toggleUniformCart([this.dataset.k], this.checked)" aria-label="${escapeHtml(g.label)}">
+            <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">${escapeHtml(g.label)}</span><span class="block text-[11px] text-slate-500">${each(g)}</span></span>
+            <b class="text-xl font-black text-amber-400 font-mono-num">${g.total}</b>
+          </label>`;
+        }
+        const sizeKeys = g.sizes.map(([s]) => `${g.key}|${s}`);
+        const on = sizeKeys.filter(x => UNI.cart.has(x)).length;
+        const open = UNI.open.has('cart|' + g.key);
+        return `<div class="${on ? 'bg-amber-950/20' : ''}">
+          <div class="flex items-center gap-3 px-3 py-2.5">
+            <input type="checkbox" class="cadet-cb shrink-0" data-keys="${escapeHtml(JSON.stringify(sizeKeys))}" ${on === sizeKeys.length ? 'checked' : ''} ${on && on < sizeKeys.length ? 'data-some="1"' : ''} onchange="toggleUniformCart(JSON.parse(this.dataset.keys), this.checked)" aria-label="All ${escapeHtml(g.label)} sizes">
+            <button type="button" data-k="${k}" onclick="toggleUniformCartOpen(this.dataset.k)" aria-expanded="${open}" class="min-w-0 flex-1 flex items-center gap-3 text-left">
+              <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">${escapeHtml(g.label)}</span>
+                <span class="block text-[11px] text-slate-500">${uniPlural(g.sizes.length, 'size')} · ${each(g)}${on && on < sizeKeys.length ? ` · ${on} picked` : ''}</span></span>
+              <b class="text-xl font-black text-amber-400 font-mono-num">${g.total}</b>
+              <svg class="w-4 h-4 text-slate-500 transition-transform" style="${open ? 'transform:rotate(180deg)' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+          ${open ? `<div class="border-t border-slate-800 bg-slate-900/40 divide-y divide-slate-800/70">${g.sizes.map(([sz, n]) => {
+            const key = `${g.key}|${sz}`;
+            return `<label class="flex items-center gap-3 pl-9 pr-3 py-2 cursor-pointer hover:bg-slate-900">
+              <input type="checkbox" class="cadet-cb shrink-0" data-k="${escapeHtml(key)}" ${UNI.cart.has(key) ? 'checked' : ''} onchange="toggleUniformCart([this.dataset.k], this.checked)">
+              <span class="min-w-0 flex-1 text-sm text-slate-200">${escapeHtml(sizeText(sz))}</span>
+              <b class="text-base font-black text-amber-300 font-mono-num">${n}</b>
+            </label>`;
+          }).join('')}</div>` : ''}
+        </div>`;
+      }).join('') : '<p class="p-6 text-center text-sm text-slate-500">Nothing waiting to be ordered. What cadets ask for shows up here.</p>';
+      host.querySelectorAll('input[data-some]').forEach(el => { el.indeterminate = true; });
+
+      const picked = uniformCartPicked();
+      const all = uniformCount(next), n = uniformCount(picked);
+      const cadets = new Set(next.map(r => r.cadetId)).size;
+      document.getElementById('uniCartHead').innerHTML = `<p class="text-sm text-slate-300"><b class="text-white">${uniPlural(all, 'item')}</b> waiting${cadets ? ` from ${uniPlural(cadets, 'cadet')}` : ''}${all ? ` · ${escapeHtml(rupees(uniformCartTotal(next)))}` : ''}</p>
+        <p class="text-xs text-slate-500 mt-0.5">${n ? `In the cart: <b class="text-amber-300">${uniPlural(n, 'item')}</b> · ${escapeHtml(rupees(uniformCartTotal(picked)))}` : 'Tick items to put them in the cart. Each time you order, it becomes one order with its own bill.'}</p>`;
+      const btn = 'px-3 py-2 text-xs font-bold rounded-xl';
+      const dl = UPAY.info?.deadline && UPAY.info.deadline >= ymd(new Date()) ? UPAY.info.deadline : '';
+      document.getElementById('uniCartActions').innerHTML = `
+        <button type="button" onclick="placeUniformOrder(false)" class="uni-edit ${btn} ${n ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}" ${n ? '' : 'disabled'}>Order cart${n ? ` (${n})` : ''}</button>
+        <button type="button" onclick="placeUniformOrder(true)" class="uni-edit ${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100" ${all ? '' : 'disabled'}>Order all${all ? ` (${all})` : ''}</button>
+        <button type="button" onclick="copyUniformCartList()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white" ${all ? '' : 'disabled'}>Copy list</button>
+        ${n ? `<button type="button" onclick="UNI.cart.clear(); renderUniformCart()" class="${btn} text-slate-400 hover:text-white">Empty cart</button>` : ''}`;
+      const dHost = document.getElementById('uniDeadlineEdit');
+      if (dHost && !(dHost.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) {
+        dHost.innerHTML = app.can('uniform') ? `<label class="text-[11px] font-bold text-slate-400">Order date <span class="font-normal">(cadets are reminded the evening before)</span>
+            <input type="date" id="uniDeadlineInput" value="${escapeHtml(dl)}" min="${escapeHtml(ymd(new Date()))}" class="mt-1 block px-3 py-2 bg-slate-950 border border-slate-700 text-white rounded-xl text-sm focus:outline-none focus:border-amber-500"></label>
+          <button type="button" onclick="saveUniformDeadline(false)" class="${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100" ${UPAY.busy === 'deadline' ? 'disabled' : ''}>${UPAY.busy === 'deadline' ? 'Saving…' : 'Set date'}</button>
+          ${dl ? `<button type="button" onclick="saveUniformDeadline(true)" class="${btn} text-slate-400 hover:text-white">Remove date</button>` : ''}` : '';
+      }
+      const who = document.getElementById('uniCartWho');
+      if (who) {
+        who.classList.toggle('hidden', !next.length || !app.can('uniform'));
+        const open = UNI.open.has('cart-who');
+        who.innerHTML = next.length ? `<details ${open ? 'open' : ''} ontoggle="if (this.open) UNI.open.add('cart-who'); else UNI.open.delete('cart-who')">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-400 hover:text-slate-200">Who asked (to fix a mistake)</summary>
+          ${uniformPeople(next)}</details>` : '';
+      }
+    }
+    function toggleUniformCart(keys, on) {
+      keys.forEach(k => { if (on) UNI.cart.add(k); else UNI.cart.delete(k); });
+      renderUniformCart();
+    }
+    function toggleUniformCartOpen(key) {
+      const k = 'cart|' + key;
+      if (UNI.open.has(k)) UNI.open.delete(k); else UNI.open.add(k);
+      renderUniformCart();
+    }
+    /** WhatsApp text of what is waiting (or in the cart): totals only, for the shop. */
+    function copyUniformCartList() {
+      const picked = uniformCartPicked(), list = picked.length ? picked : uniformNextRequests();
+      const groups = uniformGroups(list);
+      if (!groups.length) { app.showToast('Nothing waiting.'); return; }
+      let msg = '*Uniform items to order*\n';
+      groups.forEach(g => { msg += `\n${g.label} – ${g.total}${g.sizes.length ? ` (${g.sizes.map(([s, n]) => `${s === 'Size not given' ? 'no size' : 'size ' + s} ×${n}`).join(', ')})` : ''}`; });
+      app.copyToClipboard(msg, `Copied ${picked.length ? 'the cart' : 'the list'} (${uniPlural(uniformCount(list), 'item')})`);
+    }
+
+    // ---- Orders: one at a time. Pick items (or none for all) and mark them received, collected or paid.
+    function selectUniformOrder(id) { UNI.order = id || ''; UNI.sel.clear(); renderUniformOrder(); }
     function uniformToggleOpen(el) {
       const k = `${UNI.order}|${el.dataset.key}`;
       if (el.open) UNI.open.add(k); else UNI.open.delete(k);
+    }
+    function uniformOrderStatus(o) {
+      const n = o.requests.length;
+      if (o.received === n) return o.paid === n ? 'done' : 'all collected';
+      if (o.arrived === n) return `received · ${o.received} of ${n} collected`;
+      return o.arrived ? `${o.arrived} of ${n} received` : 'ordered';
+    }
+    /** What each bulk action would change among the picked items (or all of them when none are picked). */
+    function uniformOrderTargets(order) {
+      const picked = order.requests.filter(r => UNI.sel.has(r.id));
+      const list = picked.length ? picked : order.requests;
+      return {
+        picked: picked.length, list,
+        receive: list.filter(r => r.status === 'ordered'),
+        collect: list.filter(r => r.status === 'ordered' || r.status === 'arrived'),
+        pay: list.filter(r => !uniformPaidOk(r) && uniformUnitPrice(r) !== 0),
+        back: picked.filter(r => r.status === 'arrived' || r.status === 'received'),
+      };
     }
     function renderUniformOrder() {
       const host = document.getElementById('uniOrderItems'); if (!host) return;
       const orders = uniformOrders();
       const order = uniformCurrentOrder();
-      const next = uniformNextRequests();
+      const card = document.getElementById('uniOrdersCard');
       const sel = document.getElementById('uniOrderSelect');
-      sel.innerHTML = `<option value="next">Next order · ${uniPlural(uniformCount(next), 'item')}</option>` + orders.map(o =>
-        `<option value="${escapeHtml(o.id)}">Order ${o.number} · ${escapeHtml(app.formatDate(o.placedAt))} · ${o.received === o.requests.length ? 'all collected' : o.arrived === o.requests.length ? 'arrived' : o.arrived ? `${o.arrived} of ${o.requests.length} arrived` : 'placed'}</option>`).join('');
-      sel.value = order.id;
-
-      const list = order.requests;
-      const cadets = new Set(list.map(r => r.cadetId)).size;
+      sel.classList.toggle('hidden', !orders.length);
+      sel.innerHTML = orders.map(o => `<option value="${escapeHtml(o.id)}">Order ${o.number} · ${escapeHtml(app.formatDate(o.placedAt))} · ${escapeHtml(uniformOrderStatus(o))}</option>`).join('');
       const head = document.getElementById('uniOrderHead');
-      if (!order.placed) {
-        head.innerHTML = `<p class="text-sm text-slate-300"><b class="text-white">Next order</b> · ${uniPlural(uniformCount(list), 'item')} for ${uniPlural(cadets, 'cadet')}</p>
-          <p class="text-xs text-slate-500 mt-0.5">Not placed yet. Tap an item to see who needs it.</p>`;
-      } else {
-        head.innerHTML = `<p class="text-sm text-slate-300"><b class="text-white">Order ${order.number}</b> · ${uniPlural(uniformCount(list), 'item')} for ${uniPlural(cadets, 'cadet')}</p>
-          <p class="text-xs text-slate-500 mt-0.5">Placed ${escapeHtml(app.formatDate(order.placedAt))}${order.placedBy ? ' by ' + escapeHtml(order.placedBy) : ''} · <span class="${order.received === list.length ? 'text-emerald-300' : 'text-sky-300'}">${order.received === list.length ? 'all collected' : order.arrived === list.length ? `arrived · ${order.received} of ${list.length} collected` : order.arrived ? `${order.arrived} of ${list.length} arrived` : 'not arrived yet'}</span></p>`;
+      if (!order) {
+        head.innerHTML = '<p class="text-xs text-slate-500">No orders yet. Orders placed from "To order" show up here.</p>';
+        host.innerHTML = ''; host.classList.add('hidden');
+        document.getElementById('uniOrderActions').innerHTML = '';
+        renderUniformBill(null);
+        card?.classList.remove('hidden');
+        return;
       }
+      host.classList.remove('hidden');
+      sel.value = order.id;
+      const list = order.requests;
+      [...UNI.sel].forEach(id => { if (!list.some(r => r.id === id)) UNI.sel.delete(id); });
+      const cadets = new Set(list.map(r => r.cadetId)).size, n = list.length;
+      const bar = (label, v, tone) => `<span class="${v === n ? 'text-emerald-300' : tone}">${label} ${v}/${n}</span>`;
+      head.innerHTML = `<p class="text-sm text-slate-300"><b class="text-white">Order ${order.number}</b> · ${uniPlural(uniformCount(list), 'item')} for ${uniPlural(cadets, 'cadet')}</p>
+        <p class="text-xs text-slate-500 mt-0.5">Ordered ${escapeHtml(app.formatDate(order.placedAt))}${order.placedBy ? ' by ' + escapeHtml(order.placedBy) : ''}</p>
+        <p class="text-xs font-semibold mt-1 flex flex-wrap gap-x-3">${bar('Received', order.arrived, 'text-sky-300')}${bar('Collected', order.received, 'text-amber-300')}${bar('Paid', order.paid, 'text-rose-300')}</p>`;
 
-      const groups = uniformGroups(list);
-      host.innerHTML = groups.length ? groups.map(g => {
-        const open = UNI.open.has(`${order.id}|${g.key}`);
-        const got = g.requests.filter(r => r.status === 'received').length;
-        const sizes = g.sizes.length ? `<span class="block text-[11px] text-slate-400 mt-0.5">${g.sizes.map(([s, n]) => `${escapeHtml(s === 'Size not given' ? s : 'size ' + s)} ×${n}`).join(' · ')}</span>` : '';
-        const costs = g.requests.map(uniformCost), each = [...new Set(g.requests.map(uniformUnitPrice).filter(p => p != null))];
-        const amount = costs.some(c => c != null) ? costs.reduce((s, c) => s + (c || 0), 0) : null;
-        const price = amount == null ? '<span class="block text-[11px] text-slate-500">no price</span>'
-          : `<span class="block text-[11px] text-slate-400">${each.length === 1 ? escapeHtml(rupees(each[0])) + ' each · ' : ''}${escapeHtml(rupees(amount))}${costs.includes(null) ? ' + unpriced' : ''}</span>`;
-        const people = g.sizes.length
-          ? g.sizes.map(([s]) => `<p class="px-3 pt-2 text-[11px] font-bold text-slate-400">${escapeHtml(s === 'Size not given' ? s : 'Size ' + s)}</p>` + uniformPeople(g.requests.filter(r => (r.size || 'Size not given') === s), order)).join('')
-          : uniformPeople(g.requests, order);
-        return `<details class="group bg-slate-950" data-key="${escapeHtml(g.key)}" ${open ? 'open' : ''} ontoggle="uniformToggleOpen(this)">
-          <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-slate-900 list-none">
-            <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">${escapeHtml(g.label)}</span>${sizes}
-              <span class="block text-[11px] text-slate-500">${uniPlural(g.requests.length, 'cadet')}${order.placed ? ` · ${got === g.requests.length ? 'all collected' : `${got} of ${g.requests.length} collected`}` : ''}</span></span>
-            <span class="text-right"><b class="text-xl font-black text-amber-400 font-mono-num">${g.total}</b>${price}</span>
-            <svg class="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-          </summary>
-          <div class="border-t border-slate-800 bg-slate-900/40 pb-1">${people}</div>
-        </details>`;
-      }).join('') : `<p class="p-6 text-center text-sm text-slate-500">${order.placed ? 'This order has no items.' : 'Nothing in the next order yet. Requests added below show up here.'}</p>`;
+      const rank = r => { const i = UNIFORM_ITEMS.findIndex(x => x.key === r.item); return r.item === 'custom' ? 999 : i; };
+      const sorted = list.slice().sort((a, b) => rank(a) - rank(b) || uniformLabel(a).localeCompare(uniformLabel(b))
+        || (parseFloat(a.size) || 0) - (parseFloat(b.size) || 0) || uniformCadetName(a.cadetId).localeCompare(uniformCadetName(b.cadetId)));
+      const allOn = UNI.sel.size === n;
+      host.innerHTML = `<label class="uni-edit flex items-center gap-3 px-3 py-2 bg-slate-900/40 cursor-pointer text-xs font-bold text-slate-300">
+          <input type="checkbox" class="cadet-cb shrink-0" id="uniSelAll" ${allOn ? 'checked' : ''} ${UNI.sel.size && !allOn ? 'data-some="1"' : ''} onchange="selectAllUniform(this.checked)">
+          <span class="flex-1">${UNI.sel.size ? `${UNI.sel.size} picked` : 'Pick items, or leave all unticked to act on the whole order'}</span>
+        </label>
+        <ul class="divide-y divide-slate-800/70">${sorted.map(r => {
+          const id = escapeHtml(r.id), pay = uniformPayChip(r), cost = uniformCost(r), c = uniformCadet(r.cadetId);
+          return `<li class="flex items-center gap-3 px-3 py-2 ${UNI.sel.has(r.id) ? 'bg-amber-950/20' : ''}">
+            <input type="checkbox" class="uni-edit cadet-cb shrink-0" data-id="${id}" ${UNI.sel.has(r.id) ? 'checked' : ''} onchange="toggleUniformSel(this.dataset.id, this.checked)" aria-label="Pick ${escapeHtml(uniformFullLabel(r))} for ${escapeHtml(uniformCadetName(r.cadetId))}">
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold text-white">${escapeHtml(uniformFullLabel(r))}${r.qty > 1 ? ` <span class="text-slate-400">×${r.qty}</span>` : ''}${cost != null ? ` <span class="text-xs font-normal text-slate-400">· ${escapeHtml(rupees(cost))}</span>` : ''}</span>
+              <span class="block text-[11px] text-slate-400"><button type="button" class="hover:underline text-left" data-cadet="${escapeHtml(r.cadetId)}" onclick="openCadetProfile(this.dataset.cadet)">${escapeHtml(uniformCadetName(r.cadetId))}</button>${c ? ` · ${escapeHtml(c.company)}` : ''}${r.note ? ' · ' + escapeHtml(r.note) : ''}</span>
+              <span class="flex flex-wrap gap-1 mt-1">${uniChip(UNI_STATUS_TEXT[r.status] || UNI_STATUS_TEXT.ordered)}${pay ? uniChip(pay) : ''}</span>
+            </span>
+          </li>`;
+        }).join('')}</ul>`;
+      host.querySelectorAll('input[data-some]').forEach(el => { el.indeterminate = true; });
 
       renderUniformBill(order);
-
+      const t = uniformOrderTargets(order);
       const btn = 'px-3 py-2 text-xs font-bold rounded-xl';
-      const actions = [`<button type="button" onclick="copyUniformOrderList()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white" ${list.length ? '' : 'disabled'}>Copy order list (WhatsApp)</button>`,
-        `<button type="button" onclick="copyUniformBill()" class="${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100" ${list.length ? '' : 'disabled'}>Copy bill</button>`];
-      if (!order.placed) actions.push(`<button type="button" onclick="placeUniformOrder()" class="uni-edit ${btn} bg-amber-500 hover:bg-amber-400 text-slate-950" ${list.length ? '' : 'disabled'}>Place order</button>`);
-      else {
-        if (order.arrived < list.length) actions.push(`<button type="button" onclick="markUniformOrderArrived()" class="uni-edit ${btn} bg-sky-900/40 border border-sky-700/60 text-sky-200">Order arrived</button>`);
-        if (!order.arrived) actions.push(`<button type="button" onclick="undoUniformOrder()" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300">Undo placing</button>`);
-        if (list.some(r => { const now = uniformPriceOf(uniformKey(r)); return now != null && now !== r.unitPrice; }))
-          actions.push(`<button type="button" onclick="applyUniformPricesToOrder()" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300" title="Prices changed since this order was placed">Use current prices</button>`);
-      }
+      const label = (word, all, k) => t.picked ? `${word} (${k})` : `${all} (${k})`;
+      const actions = [
+        `<button type="button" onclick="markUniformOrder('receive')" class="uni-edit ${btn} ${t.receive.length ? 'bg-sky-600 hover:bg-sky-500 text-white' : 'bg-slate-800 text-slate-500'}" ${t.receive.length ? '' : 'disabled'} title="The items came from the shop. Cadets are told to collect them at their next parade and what to pay.">${label('Received', 'Receive all', t.receive.length)}</button>`,
+        `<button type="button" onclick="markUniformOrder('collect')" class="uni-edit ${btn} ${t.collect.length ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}" ${t.collect.length ? '' : 'disabled'} title="Handed over to the cadet. Paying can come later.">${label('Collected', 'Collect all', t.collect.length)}</button>`,
+        `<button type="button" onclick="markUniformOrder('pay')" class="uni-edit ${btn} ${t.pay.length ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500'}" ${t.pay.length ? '' : 'disabled'}>${label('Paid', 'All paid', t.pay.length)}</button>`,
+      ];
+      if (t.back.length) actions.push(`<button type="button" onclick="markUniformOrder('back')" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300" title="Collected goes back to received; received goes back to ordered">Step back (${t.back.length})</button>`);
+      if (t.picked && t.list.some(r => r.status !== 'received')) actions.push(`<button type="button" onclick="deleteUniformRequests([...UNI.sel])" class="uni-edit ${btn} border border-rose-900/60 text-rose-300">Remove (${t.picked})</button>`);
+      actions.push(`<span class="w-full"></span>`,
+        `<button type="button" onclick="copyUniformOrderList()" class="${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100">Copy who gets what</button>`,
+        `<button type="button" onclick="copyUniformBill()" class="${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100">Copy bill</button>`);
+      if (!order.arrived) actions.push(`<button type="button" onclick="undoUniformOrder()" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300">Undo ordering</button>`);
+      if (list.some(r => { const now = uniformPriceOf(uniformKey(r)); return now != null && now !== r.unitPrice && !uniformPaidOk(r); }))
+        actions.push(`<button type="button" onclick="applyUniformPricesToOrder()" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300" title="Prices changed since this order was placed">Use current prices</button>`);
       document.getElementById('uniOrderActions').innerHTML = actions.join('');
+    }
+    function toggleUniformSel(id, on) { if (on) UNI.sel.add(id); else UNI.sel.delete(id); renderUniformOrder(); }
+    function selectAllUniform(on) {
+      const o = uniformCurrentOrder(); if (!o) return;
+      UNI.sel = on ? new Set(o.requests.map(r => r.id)) : new Set();
+      renderUniformOrder();
     }
     /** The bill under the order: item lines, total, and what each cadet owes. */
     function renderUniformBill(order) {
       const host = document.getElementById('uniBill'); if (!host) return;
-      const list = order.requests;
+      const list = order ? order.requests : [];
       host.classList.toggle('hidden', !list.length);
       if (!list.length) { host.innerHTML = ''; return; }
       const bill = uniformBill(list);
       const open = UNI.open.has(`${order.id}|bill-people`);
       host.innerHTML = `<div class="flex items-baseline justify-between gap-3">
-          <h4 class="text-sm font-extrabold text-white">Bill</h4>
+          <h4 class="text-sm font-extrabold text-white">Bill · order ${order.number}</h4>
           <b class="text-lg font-black text-white font-mono-num">${escapeHtml(rupees(bill.total))}</b>
         </div>
         <table class="w-full mt-2 text-xs">
@@ -8018,8 +8204,8 @@
             <span class="font-mono-num text-slate-200 whitespace-nowrap">${escapeHtml(rupees(p.amount))}${p.missing ? '<span class="text-amber-300">*</span>' : ''}</span></li>`).join('')}</ul>
         </details>`;
     }
-    const UNI_STATUS_TEXT = { requested: ['Next order', 'text-slate-300 border-slate-700'], ordered: ['Ordered', 'bg-sky-900/30 text-sky-300 border-sky-700/50'],
-      arrived: ['Arrived, to collect', 'bg-amber-900/30 text-amber-300 border-amber-700/50'], received: ['Collected', 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50'] };
+    const UNI_STATUS_TEXT = { requested: ['Waiting to order', 'text-slate-300 border-slate-700'], ordered: ['Ordered', 'bg-sky-900/30 text-sky-300 border-sky-700/50'],
+      arrived: ['With CQMS, to collect', 'bg-amber-900/30 text-amber-300 border-amber-700/50'], received: ['Collected', 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50'] };
     function uniformPaidOk(r) { return r.pay?.status === 'approved' || r.paid === true; }
     /** Payment state of a request, in words: [text, colour classes] or null when nothing is owed. */
     function uniformPayChip(r) {
@@ -8030,38 +8216,50 @@
       if (unit === 0) return null;
       return [unit == null ? 'No price yet' : 'Not paid', 'text-slate-400 border-slate-700'];
     }
-    /** Why this item cannot be marked received yet ('' when it can). Same rule as the server. */
+    /** Why this item cannot be marked collected yet ('' when it can): the CQMS must have it. Same rule as the server. */
     function uniformReceiveBlock(r) {
-      if (r.status === 'received') return 'Already received.';
-      if (r.status === 'requested') return 'CQMS has not placed the order yet.';
-      if (r.status === 'ordered') return 'CQMS has not received the order yet.';
-      const unit = uniformUnitPrice(r);
-      if (unit === 0 || uniformPaidOk(r)) return '';
-      if (r.pay?.status === 'submitted') return 'CQMS has not approved your payment yet.';
-      if (unit == null) return 'CQMS has not set a price for this item yet, so it cannot be paid.';
-      return 'Pay for it first and upload the payment screenshot.';
+      if (r.status === 'received') return 'Already collected.';
+      if (r.status === 'requested') return 'CQMS has not ordered it yet.';
+      if (r.status === 'ordered') return 'CQMS has not received it from the shop yet.';
+      return '';
     }
     const uniChip = ([text, cls]) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${cls}">${escapeHtml(text)}</span>`;
-    /** Rows of who needs an item, with arrived / collected / paid / remove controls for the CQMS. */
-    function uniformPeople(list, order) {
+    /** Waiting requests by cadet, for the CQMS to fix a mistake (remove one). */
+    function uniformPeople(list) {
       const btn = 'px-2.5 py-1 text-[11px] font-bold rounded-lg border';
-      return `<ul class="divide-y divide-slate-800/70">${list.slice().sort((a, b) => uniformCadetName(a.cadetId).localeCompare(uniformCadetName(b.cadetId))).map(r => {
-        const c = uniformCadet(r.cadetId), id = escapeHtml(r.id), done = r.status === 'received';
-        const meta = [c ? `${c.company} · ${yearLabel(c.year)}` : '', r.note || '', r.self ? 'asked by the cadet' : r.requestedBy ? `asked by ${r.requestedBy}` : ''].filter(Boolean).join(' · ');
-        const pay = uniformPayChip(r);
+      return `<ul class="mt-1 rounded-xl border border-slate-800 bg-slate-950 divide-y divide-slate-800/70">${list.slice().sort((a, b) => uniformCadetName(a.cadetId).localeCompare(uniformCadetName(b.cadetId))).map(r => {
+        const meta = [app.formatDate(r.requestedAt), r.note || '', r.self ? '' : r.requestedBy ? `added by ${r.requestedBy}` : ''].filter(Boolean).join(' · ');
         return `<li class="flex flex-wrap items-center gap-2 px-3 py-2">
-          <span class="min-w-0 flex-1"><span class="block text-sm text-white"><button type="button" class="font-semibold hover:underline text-left" data-cadet="${escapeHtml(r.cadetId)}" onclick="openCadetProfile(this.dataset.cadet)">${escapeHtml(uniformCadetName(r.cadetId))}</button>${r.qty > 1 ? ` <span class="text-slate-400">×${r.qty}</span>` : ''}</span>
-            <span class="block text-[11px] text-slate-500">${escapeHtml(meta)}${uniformCost(r) != null ? ` · ${escapeHtml(rupees(uniformCost(r)))}` : ''}</span></span>
-          ${order.placed ? uniChip(UNI_STATUS_TEXT[r.status] || UNI_STATUS_TEXT.ordered) : ''}${pay ? uniChip(pay) : ''}
-          <span class="uni-edit contents">
-            ${r.status === 'ordered' ? `<button type="button" data-id="${id}" onclick="setUniformArrived(this.dataset.id, true)" class="${btn} bg-sky-900/40 border-sky-700/60 text-sky-200">Arrived</button>` : ''}
-            ${r.status === 'arrived' ? `<button type="button" data-id="${id}" onclick="setUniformReceived(this.dataset.id, true)" class="${btn} bg-emerald-900/40 border-emerald-700/60 text-emerald-200">Handed over</button>` : ''}
-            ${done ? `<button type="button" data-id="${id}" onclick="setUniformReceived(this.dataset.id, false)" class="${btn} bg-slate-900 border-slate-800 text-slate-400">Not collected</button>` : ''}
-            ${pay && !uniformPaidOk(r) && r.pay?.status !== 'submitted' && uniformUnitPrice(r) != null ? `<button type="button" data-id="${id}" onclick="markUniformPaid(this.dataset.id)" class="${btn} border-emerald-800/60 text-emerald-200" title="Paid in cash or checked another way">Mark paid</button>` : ''}
-            ${done ? '' : `<button type="button" data-id="${id}" onclick="deleteUniformRequests([this.dataset.id])" class="${btn} border-rose-900/60 text-rose-300">Remove</button>`}
-          </span>
+          <span class="min-w-0 flex-1"><span class="block text-sm text-white"><button type="button" class="font-semibold hover:underline text-left" data-cadet="${escapeHtml(r.cadetId)}" onclick="openCadetProfile(this.dataset.cadet)">${escapeHtml(uniformCadetName(r.cadetId))}</button> · ${escapeHtml(uniformFullLabel(r))}${r.qty > 1 ? ` <span class="text-slate-400">×${r.qty}</span>` : ''}</span>
+            <span class="block text-[11px] text-slate-500">${escapeHtml(meta)}</span></span>
+          <button type="button" data-id="${escapeHtml(r.id)}" onclick="deleteUniformRequests([this.dataset.id])" class="uni-edit ${btn} border-rose-900/60 text-rose-300">Remove</button>
         </li>`;
       }).join('')}</ul>`;
+    }
+
+    // ---- Administrator: start over (prices, the QR code and equipment stay)
+    function renderUniformWipe() {
+      const host = document.getElementById('uniWipe'); if (!host) return;
+      const show = app.isAdmin() && uniformRequests().length > 0;
+      host.classList.toggle('hidden', !show);
+      host.innerHTML = show ? `<div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h3 class="font-extrabold text-white">Clear uniform orders</h3><p class="text-xs text-slate-500 mt-0.5">Deletes every uniform request, order and payment screenshot (${uniPlural(uniformRequests().length, 'request')}). Prices, the payment QR code and equipment stay.</p></div>
+          <button type="button" onclick="wipeUniform()" class="px-3 py-2 text-xs font-bold rounded-xl border border-rose-800 text-rose-300 hover:bg-rose-950/40" ${UPAY.busy === 'wipe' ? 'disabled' : ''}>${UPAY.busy === 'wipe' ? 'Clearing…' : 'Clear all'}</button>
+        </div>` : '';
+    }
+    async function wipeUniform() {
+      if (!app.isAdmin()) return;
+      const n = uniformRequests().length;
+      if (!(await askConfirm(`Delete all ${uniPlural(n, 'uniform request')} and orders, with their payment history and screenshots?\n\nPrices, the payment QR code and equipment stay. This cannot be undone.`, { ok: 'Clear all', danger: true }))) return;
+      UPAY.busy = 'wipe'; renderUniformWipe();
+      try {
+        await app.flushRemoteSave?.();
+        const r = await api('uniformWipe');
+        UNI.cart.clear(); UNI.sel.clear(); UNI.order = '';
+        await app.refreshFromRemote();
+        app.showToast(`Cleared ${uniPlural(r.removed || 0, 'uniform request')}.`);
+      } catch (e) { app.showToast(e.message); }
+      finally { UPAY.busy = null; renderUniformPage(); }
     }
 
     // ---- New request: pick cadets and items
@@ -8100,11 +8298,11 @@
       renderUniformItemChips();
       if (key === 'custom' && UNI.items.has('custom')) document.getElementById('uniCustom').focus();
     }
-    /** The size on this cadet's most recent beret request, to fill in for them. */
+    /** The size on this cadet's most recent request for this item, to fill in for them. */
     function lastUniformSize(cadetId, item) {
       return uniformRequests().find(r => r.cadetId === cadetId && r.item === item && r.size)?.size || '';
     }
-    /** One size box per picked cadet while a sized item (beret) is ticked. */
+    /** One size box per picked cadet for each sized item ticked (beret, DMS boots). */
     function renderUniformSizes() {
       const box = document.getElementById('uniSizes'); if (!box) return;
       const sized = UNIFORM_ITEMS.filter(i => i.sized && UNI.items.has(i.key));
@@ -8112,21 +8310,21 @@
       box.classList.toggle('hidden', !sized.length || !cadets.length);
       if (!sized.length || !cadets.length) return;
       const list = document.getElementById('uniSizeList');
-      // Keep what was typed; fill new cadets from their last beret.
-      cadets.forEach(c => { if (UNI.sizes[c.id] == null) UNI.sizes[c.id] = lastUniformSize(c.id, 'beret'); });
-      const shown = [...list.querySelectorAll('input')].map(i => i.dataset.cadet).join(',');
-      if (shown === cadets.map(c => c.id).join(',')) return; // nothing changed: don't disturb typing
-      list.innerHTML = cadets.map(c => `<label class="flex items-center gap-2 px-2 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300">
+      // Keep what was typed; fill new cadets from their last request for that item.
+      cadets.forEach(c => { UNI.sizes[c.id] = UNI.sizes[c.id] || {}; sized.forEach(i => { if (UNI.sizes[c.id][i.key] == null) UNI.sizes[c.id][i.key] = lastUniformSize(c.id, i.key); }); });
+      const want = cadets.flatMap(c => sized.map(i => `${c.id}:${i.key}`)).join(',');
+      if ([...list.querySelectorAll('input')].map(x => `${x.dataset.cadet}:${x.dataset.item}`).join(',') === want) return; // nothing changed: don't disturb typing
+      list.innerHTML = cadets.map(c => `<div class="flex flex-wrap items-center gap-2 px-2 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300">
           <span class="min-w-0 flex-1 truncate">${escapeHtml(c.rank || 'CDT')} ${escapeHtml(c.name)}</span>
-          <input type="text" data-cadet="${escapeHtml(c.id)}" value="${escapeHtml(UNI.sizes[c.id])}" maxlength="12" placeholder="e.g. 57" aria-label="Beret size for ${escapeHtml(c.name)}" oninput="UNI.sizes[this.dataset.cadet] = this.value" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 text-white rounded-md text-xs focus:outline-none focus:border-amber-500">
-        </label>`).join('');
+          ${sized.map(i => `<input type="text" data-cadet="${escapeHtml(c.id)}" data-item="${i.key}" value="${escapeHtml(UNI.sizes[c.id][i.key])}" maxlength="12" placeholder="${escapeHtml(i.label)}" title="${escapeHtml(i.sizeLabel)}" aria-label="${escapeHtml(i.sizeLabel)} for ${escapeHtml(c.name)}" oninput="UNI.sizes[this.dataset.cadet][this.dataset.item] = this.value" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 text-white rounded-md text-xs focus:outline-none focus:border-amber-500">`).join('')}
+        </div>`).join('');
     }
     function updateUniformNewSummary() {
       const n = UNI.pick.size, k = UNI.items.size;
       const count = document.getElementById('uniPickCount');
       if (count) { count.textContent = n ? `${n} cadet${n === 1 ? '' : 's'} picked` : 'No cadet picked'; count.className = `text-[11px] font-bold ${n ? 'text-amber-400' : 'text-slate-500'}`; }
       const sum = document.getElementById('uniNewSummary');
-      if (sum) sum.textContent = n && k ? `${n * k} request${n * k === 1 ? '' : 's'} will be added to the next order.` : 'Pick cadets and items.';
+      if (sum) sum.textContent = n && k ? `${n * k} request${n * k === 1 ? '' : 's'} will be added to "To order".` : 'Pick cadets and items.';
       renderUniformSizes();
     }
     function createUniformRequests() {
@@ -8140,11 +8338,11 @@
       if (!items.length) { app.showToast('Pick at least one item.'); return; }
       if (items.includes('custom') && !custom) { app.showToast('Write what the other item is.'); document.getElementById('uniCustom').focus(); return; }
       if (!(qty >= 1 && qty <= 20)) { app.showToast('Quantity must be between 1 and 20.'); return; }
-      if (items.some(uniformSized)) {
-        const missing = cadets.find(c => !String(UNI.sizes[c.id] || '').trim());
+      for (const item of items.filter(uniformSized)) {
+        const missing = cadets.find(c => !String(UNI.sizes[c.id]?.[item] || '').trim());
         if (missing) {
-          app.showToast(`Enter the beret size for ${missing.rank || 'CDT'} ${missing.name}.`);
-          document.querySelector(`#uniSizeList input[data-cadet="${CSS.escape(missing.id)}"]`)?.focus();
+          app.showToast(`Enter the ${UNIFORM_ITEMS.find(i => i.key === item).sizeLabel.toLowerCase()} for ${missing.rank || 'CDT'} ${missing.name}.`);
+          document.querySelector(`#uniSizeList input[data-cadet="${CSS.escape(missing.id)}"][data-item="${item}"]`)?.focus();
           return;
         }
       }
@@ -8152,7 +8350,7 @@
       const now = Date.now(), by = app.authorName();
       let added = 0, skipped = 0;
       cadets.forEach(c => items.forEach(item => {
-        const draft = { item, ...(item === 'custom' ? { custom } : {}), ...(uniformSized(item) ? { size: String(UNI.sizes[c.id]).trim().slice(0, 12) } : {}) };
+        const draft = { item, ...(item === 'custom' ? { custom } : {}), ...(uniformSized(item) ? { size: String(UNI.sizes[c.id][item]).trim().slice(0, 12) } : {}) };
         // Don't ask twice for something the cadet is still waiting for.
         if (app.state.uniform.some(r => r.cadetId === c.id && r.status !== 'received' && uniformKey(r) === uniformKey(draft))) { skipped++; return; }
         app.state.uniform.unshift({ id: `uni-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cadetId: c.id, ...draft, qty, ...(note ? { note } : {}), status: 'requested', requestedAt: now, requestedBy: by });
@@ -8164,9 +8362,8 @@
       }
       UNI.pick.clear(); UNI.items.clear(); UNI.sizes = {};
       document.getElementById('uniCustom').value = ''; document.getElementById('uniNote').value = ''; document.getElementById('uniQty').value = '1';
-      UNI.order = 'next';
       renderUniformPage();
-      app.showToast(added ? `Added ${added} request${added === 1 ? '' : 's'} to the next order${skipped ? ` (${skipped} already waiting, skipped)` : ''}.` : 'Those cadets are already waiting for those items.');
+      app.showToast(added ? `Added ${added} request${added === 1 ? '' : 's'} to "To order"${skipped ? ` (${skipped} already waiting, skipped)` : ''}.` : 'Those cadets are already waiting for those items.');
     }
 
     // ---- Placing and receiving (editors only)
@@ -8176,74 +8373,90 @@
       app.saveStorage();
       renderUniformPage();
     }
-    async function placeUniformOrder() {
+    /** Order the cart (or everything waiting): one order id and one bill, however many items. Cadets are told. */
+    async function placeUniformOrder(all) {
       if (!app.can('uniform')) { app.showToast('Only the CQMS and the administrator can place orders.'); return; }
-      const list = uniformNextRequests();
-      if (!list.length) { app.showToast('Nothing in the next order.'); return; }
-      if (!(await askConfirm(`Place this order? ${uniPlural(uniformCount(list), 'item')} for ${uniPlural(new Set(list.map(r => r.cadetId)).size, 'cadet')}.\n\nRequests added after this go into the next order.`, { ok: 'Place order' }))) return;
+      const list = all ? uniformNextRequests() : uniformCartPicked();
+      if (!list.length) { app.showToast(all ? 'Nothing is waiting to be ordered.' : 'Tick items to put them in the cart first.'); return; }
+      const cost = uniformCartTotal(list), cadets = new Set(list.map(r => r.cadetId)).size;
+      if (!(await askConfirm(`Order ${uniPlural(uniformCount(list), 'item')} for ${uniPlural(cadets, 'cadet')}${cost ? ` (${rupees(cost)})` : ''}?\n\n${uniformGroups(list).map(g => `${g.label} ${g.total}${g.sizes.length ? ` (${g.sizes.map(([s, n]) => `${s} ×${n}`).join(', ')})` : ''}`).join('\n')}\n\nThis becomes one order with its own bill. The cadets are told it was ordered.`, { ok: 'Order' }))) return;
       const now = Date.now(), by = app.authorName(), id = `order-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       list.forEach(r => {
         r.status = 'ordered'; r.orderId = id; r.orderedAt = now; r.orderedBy = by;
         const price = uniformPriceOf(uniformKey(r)); if (price != null) r.unitPrice = price; else delete r.unitPrice;
       });
-      UNI.order = id;
+      UNI.order = id; UNI.sel.clear();
+      list.forEach(r => UNI.cart.delete(uniformCartKey(r)));
       const n = uniformOrders().find(o => o.id === id)?.number;
       uniformSave('uniform-ordered', `Uniform order ${n} placed: ${uniformGroups(list).map(g => `${g.label} ${g.total}`).join(', ')}`);
-      app.showToast(`Order ${n} placed.`);
+      const told = await uniformTell('ordered', list);
+      app.showToast(`Order ${n} placed.${told ? ` ${uniPlural(told, 'cadet')} told.` : ''}`);
     }
-    function setUniformArrived(id, on) {
-      if (!app.can('uniform')) { app.showToast('Only the CQMS and the administrator can update orders.'); return; }
-      const r = uniformFind([id])[0]; if (!r || r.status === 'requested' || r.status === 'received') return;
-      if (on) { r.status = 'arrived'; r.arrivedAt = Date.now(); } else { r.status = 'ordered'; delete r.arrivedAt; }
-      uniformSave('uniform-arrived', `Uniform ${on ? 'arrived' : 'marked not arrived'}: ${uniformFullLabel(r)} for ${uniformCadetName(r.cadetId)}`);
+    /** Ask the server to notify the cadets (after the change is saved). Returns how many were told, or null. */
+    async function uniformTell(stage, list) {
+      try {
+        await app.flushRemoteSave?.(); // the server reads the items from the saved data
+        const r = await api('uniformTell', { stage, ids: list.map(x => x.id) });
+        return r.told || 0;
+      } catch (e) { app.showToast(`Saved, but the cadets could not be notified: ${e.message}`); return null; }
     }
-    /** CQMS hands an item over (the cadet can also mark it received themselves). */
-    async function setUniformReceived(id, on) {
+    /** Bulk marks on the order being viewed: picked items, or the whole order when none are picked. */
+    async function markUniformOrder(kind) {
       if (!app.can('uniform')) { app.showToast('Only the CQMS and the administrator can update orders.'); return; }
-      const r = uniformFind([id])[0]; if (!r || r.status === 'requested') return;
-      if (on) {
-        const block = uniformReceiveBlock(r);
-        const unpriced = r.status === 'arrived' && uniformUnitPrice(r) == null && !uniformPaidOk(r) && r.pay?.status !== 'submitted';
-        if (unpriced) { if (!(await askConfirm(`${uniformFullLabel(r)} has no price, so nothing was paid for it. Hand it over anyway?`))) return; }
-        else if (block) { app.showToast(block.replace('your payment', 'the payment').replace('Pay for it first and upload the payment screenshot.', 'It has not been paid yet. Use Mark paid if it was paid another way.')); return; }
-        r.status = 'received'; r.receivedAt = Date.now(); r.receivedBy = app.authorName();
-      } else { r.status = 'arrived'; delete r.receivedAt; delete r.receivedBy; }
-      uniformSave('uniform-received', `Uniform ${on ? 'handed over' : 'marked not collected'}: ${uniformFullLabel(r)} for ${uniformCadetName(r.cadetId)}`);
-    }
-    async function markUniformOrderArrived() {
-      if (!app.can('uniform')) { app.showToast('Only the CQMS and the administrator can update orders.'); return; }
-      const order = uniformCurrentOrder(); if (!order.placed) return;
-      const list = order.requests.filter(r => r.status === 'ordered');
+      const order = uniformCurrentOrder(); if (!order) return;
+      const t = uniformOrderTargets(order);
+      const list = t[kind] || [];
       if (!list.length) return;
-      if (!(await askConfirm(`Order ${order.number} arrived? ${uniPlural(list.length, 'item')} will be ready for cadets to collect once paid.`))) return;
-      const now = Date.now();
-      list.forEach(r => { r.status = 'arrived'; r.arrivedAt = now; });
-      uniformSave('uniform-arrived', `Uniform order ${order.number} arrived (${list.length} request(s))`);
-      app.showToast(`Order ${order.number} arrived. Cadets can collect once their payment is approved.`);
-    }
-    /** Paid in cash, or checked some other way. */
-    async function markUniformPaid(id) {
-      if (!app.can('uniform')) return;
-      const r = uniformFind([id])[0]; if (!r || uniformPaidOk(r)) return;
-      if (!(await askConfirm(`Mark ${uniformFullLabel(r)} for ${uniformCadetName(r.cadetId)} as paid${uniformCost(r) != null ? ` (${rupees(uniformCost(r))})` : ''}?`, { ok: 'Mark' }))) return;
-      r.pay = { ...(r.pay || {}), status: 'approved', at: r.pay?.at || Date.now(), approvedAt: Date.now(), approvedBy: app.authorName(), ...(r.pay?.proofId ? {} : { cash: true }) };
-      uniformSave('uniform-paid', `Uniform payment marked paid: ${uniformFullLabel(r)} for ${uniformCadetName(r.cadetId)}`);
+      const what = t.picked ? uniPlural(list.length, 'picked item') : `all ${uniPlural(list.length, 'item')}`;
+      const before = list.map(r => JSON.parse(JSON.stringify(r)));
+      const now = Date.now(), by = app.authorName();
+      let msg = '', log = '';
+      if (kind === 'receive') {
+        if (!(await askConfirm(`Mark ${what} of order ${order.number} as received from the shop?\n\nThe cadets are told to collect them from you at their next parade, and how much to pay with the QR code.`, { ok: 'Received' }))) return;
+        list.forEach(r => { r.status = 'arrived'; r.arrivedAt = now; });
+        log = `Uniform order ${order.number}: ${list.length} item(s) received by CQMS`; msg = `${uniPlural(list.length, 'item')} received.`;
+      } else if (kind === 'collect') {
+        list.forEach(r => { if (!r.arrivedAt) r.arrivedAt = now; r.status = 'received'; r.receivedAt = now; r.receivedBy = by; });
+        log = `Uniform order ${order.number}: ${list.length} item(s) collected`; msg = `${uniPlural(list.length, 'item')} marked collected.`;
+      } else if (kind === 'pay') {
+        const cost = list.reduce((s, r) => s + (uniformCost(r) || 0), 0);
+        if (!(await askConfirm(`Mark ${what} as paid${cost ? ` (${rupees(cost)})` : ''}? Only do this once the money is with you.`, { ok: 'Paid' }))) return;
+        list.forEach(r => { r.pay = { ...(r.pay || {}), status: 'approved', at: r.pay?.at || now, approvedAt: now, approvedBy: by, ...(r.pay?.proofId ? {} : { cash: true }) }; });
+        log = `Uniform order ${order.number}: ${list.length} item(s) marked paid`; msg = `${uniPlural(list.length, 'item')} marked paid.`;
+      } else if (kind === 'back') {
+        list.forEach(r => {
+          if (r.status === 'received') { r.status = 'arrived'; delete r.receivedAt; delete r.receivedBy; }
+          else { r.status = 'ordered'; delete r.arrivedAt; }
+        });
+        log = `Uniform order ${order.number}: ${list.length} item(s) stepped back`; msg = `${uniPlural(list.length, 'item')} stepped back.`;
+      }
+      UNI.sel.clear();
+      uniformSave(`uniform-${kind === 'receive' ? 'arrived' : kind === 'collect' ? 'received' : kind === 'pay' ? 'paid' : 'undo'}`, log);
+      const undo = () => {
+        before.forEach(b => { const r = uniformFind([b.id])[0]; if (r) { Object.keys(r).forEach(k => delete r[k]); Object.assign(r, b); } });
+        uniformSave('uniform-undo', `Undid: ${log}`);
+      };
+      if (kind === 'receive') {
+        const told = await uniformTell('arrived', list);
+        app.showToast(`${msg}${told ? ` ${uniPlural(told, 'cadet')} told to collect.` : ''}`, { undo });
+      } else app.showToast(msg, { undo });
     }
     async function undoUniformOrder() {
       if (!app.can('uniform')) return;
-      const order = uniformCurrentOrder(); if (!order.placed) return;
-      if (order.arrived) { app.showToast('Some items in this order have already arrived.'); return; }
-      if (!(await askConfirm(`Undo placing order ${order.number}? Its ${uniPlural(order.requests.length, 'request')} go back into the next order.`, { ok: 'Undo order', danger: true }))) return;
+      const order = uniformCurrentOrder(); if (!order) return;
+      if (order.arrived) { app.showToast('Some items in this order were already received.'); return; }
+      if (!(await askConfirm(`Undo order ${order.number}? Its ${uniPlural(order.requests.length, 'item')} go back to "To order". Cadets who were told it was ordered are not told again.`, { ok: 'Undo order', danger: true }))) return;
       order.requests.forEach(r => { r.status = 'requested'; delete r.orderId; delete r.orderedAt; delete r.orderedBy; delete r.unitPrice; });
-      UNI.order = 'next';
-      uniformSave('uniform-undo', `Uniform order ${order.number} moved back to the next order`);
+      UNI.order = ''; UNI.sel.clear();
+      uniformSave('uniform-undo', `Uniform order ${order.number} moved back to the items to order`);
     }
     function deleteUniformRequests(ids) {
       if (!app.can('uniform')) return;
-      const list = uniformFind(ids); if (!list.length) return;
+      const list = uniformFind(ids).filter(r => r.status !== 'received'); if (!list.length) return;
       const gone = new Set(list.map(r => r.id));
       const places = list.map(r => [r, uniformRequests().indexOf(r)]);
       app.state.uniform = uniformRequests().filter(r => !gone.has(r.id));
+      ids.forEach(id => UNI.sel.delete(id));
       uniformSave('uniform-deleted', list.length === 1 ? `Removed uniform request: ${uniformFullLabel(list[0])} for ${uniformCadetName(list[0].cadetId)}` : `Removed ${list.length} uniform requests`);
       app.showToast(list.length === 1 ? `Removed ${uniformFullLabel(list[0])} for ${uniformCadetName(list[0].cadetId)}.` : `Removed ${list.length} requests.`, { undo: () => {
         let back = app.state.uniform || [];
@@ -8252,10 +8465,10 @@
         uniformSave('uniform-restored', `Brought back ${list.length === 1 ? 'a uniform request' : list.length + ' uniform requests'}`);
       } });
     }
-    // ---- A cadet's own items: ask, pay, mark received (through cadetflow-api)
-    // UPAY.info = { upi, payee, note, qrUrl } from the server (qrUrl is a signed link for 10 minutes).
-    const UPAY = { info: null, at: 0, loading: false, error: '', busy: null, skip: new Set(), why: null, draft: null,
-      ask: { items: new Set(), custom: '', size: '', qty: '1', note: '' } };
+    // ---- A cadet's own items: ask and pay (through cadetflow-api)
+    // UPAY.info = { upi, payee, note, qrUrl, deadline } from the server (qrUrl is a signed link for 10 minutes).
+    const UPAY = { info: null, at: 0, loading: false, error: '', busy: null, skip: new Set(), draft: null,
+      ask: { items: new Set(), custom: '', sizes: {}, qty: '1', note: '' } };
     async function loadPayInfo(force) {
       if (typeof app === 'undefined' || !app?.isApproved?.() || UPAY.loading) return;
       if (!force && UPAY.info && Date.now() - UPAY.at < 5 * 60000) return;
@@ -8265,6 +8478,8 @@
       finally { UPAY.loading = false; }
       renderUniformMine();
       renderUniformPaySettings();
+      renderUniformDeadline();
+      if (app.can('uniform')) renderUniformCart();
     }
     /** The QR link has expired (it lasts 10 minutes): fetch a fresh one, at most once a minute so a missing file cannot loop. */
     function payQrFailed() {
@@ -8273,15 +8488,16 @@
       loadPayInfo(true);
     }
     const uniBtn = 'px-2.5 py-1 text-[11px] font-bold rounded-lg border';
-    /** What the cadet still has to pay for: priced, not paid, not waiting for CQMS to check. */
+    /** What the cadet has to pay for now: the CQMS has it (or handed it over), priced, not paid, not waiting for CQMS to check. */
     function uniformOwing(list) {
-      return list.filter(r => r.status !== 'received' && !uniformPaidOk(r) && r.pay?.status !== 'submitted' && (uniformUnitPrice(r) || 0) > 0);
+      return list.filter(r => (r.status === 'arrived' || r.status === 'received') && !uniformPaidOk(r) && r.pay?.status !== 'submitted' && (uniformUnitPrice(r) || 0) > 0);
     }
     function uniformStepText(r) {
       if (r.status === 'received') return `Collected ${app.formatDate(r.receivedAt)}`;
-      if (r.status === 'arrived') return uniformPaidOk(r) || uniformUnitPrice(r) === 0 ? 'Ready to collect from CQMS' : 'Arrived, pay to collect';
-      if (r.status === 'ordered') return `Ordered ${app.formatDate(r.orderedAt)}, not arrived yet`;
-      return `Asked ${app.formatDate(r.requestedAt)}, in the next order`;
+      if (r.status === 'arrived') return 'With CQMS: collect it at your next parade';
+      if (r.status === 'ordered') return `Ordered ${app.formatDate(r.orderedAt)}, not with CQMS yet`;
+      const d = uniformDeadline();
+      return `Asked ${app.formatDate(r.requestedAt)}, waiting to be ordered${d ? ` (CQMS orders ${uniformDayText(d)})` : ''}`;
     }
     function renderUniformMine() {
       const host = document.getElementById('uniMine'); if (!host) return;
@@ -8300,19 +8516,17 @@
             <div class="px-3 pb-3 space-y-3">
               <div id="uniAskChips" class="flex flex-wrap gap-1.5" role="group" aria-label="Items"></div>
               <input type="text" id="uniAskCustom" maxlength="60" placeholder="What is it? e.g. Cap badge" oninput="UPAY.ask.custom = this.value" class="hidden w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-sky-500">
-              <div class="grid grid-cols-2 sm:grid-cols-[110px_84px_1fr] gap-2">
-                <label id="uniAskSizeRow" class="hidden text-[11px] font-bold text-slate-400">Beret size
-                  <input type="text" id="uniAskSize" maxlength="12" placeholder="e.g. 57" oninput="UPAY.ask.size = this.value" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-sky-500">
-                </label>
+              <div id="uniAskSizes" class="hidden grid grid-cols-2 gap-2"></div>
+              <div class="grid grid-cols-[84px_1fr] gap-2">
                 <label class="text-[11px] font-bold text-slate-400">Quantity
                   <input type="number" id="uniAskQty" min="1" max="20" value="1" inputmode="numeric" oninput="UPAY.ask.qty = this.value" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white rounded-xl text-sm focus:outline-none focus:border-sky-500">
                 </label>
-                <label class="col-span-2 sm:col-span-1 text-[11px] font-bold text-slate-400">Note <span class="font-normal">(optional)</span>
+                <label class="text-[11px] font-bold text-slate-400">Note <span class="font-normal">(optional)</span>
                   <input type="text" id="uniAskNote" maxlength="80" placeholder="e.g. lost at camp" oninput="UPAY.ask.note = this.value" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-sky-500">
                 </label>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-[11px] text-slate-500">It goes into the next order. CQMS gets a notification.</p>
+                <p id="uniAskHint" class="text-[11px] text-slate-500">CQMS gets a notification. Once asked, it cannot be withdrawn.</p>
                 <button type="button" id="uniAskBtn" onclick="askUniform()" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl">Ask</button>
               </div>
             </div>
@@ -8320,29 +8534,26 @@
         renderUniformAskChips();
       }
       const mine = uniformRequests().filter(r => r.cadetId === me.id);
-      const open = mine.filter(r => r.status !== 'received');
-      const done = mine.filter(r => r.status === 'received' && Date.now() - (r.receivedAt || 0) < 60 * 86400000);
+      // Collected but not paid stays in the main list until paid.
+      const open = mine.filter(r => r.status !== 'received' || uniformOwing([r]).length || r.pay?.status === 'submitted');
+      const done = mine.filter(r => !open.includes(r) && Date.now() - (r.receivedAt || 0) < 60 * 86400000);
       document.getElementById('uniMineSub').textContent = `${me.rank || 'CDT'} ${me.name} · ${open.length ? `${uniPlural(open.length, 'item')} on the way` : 'nothing on the way'}`;
+      const dl = uniformDeadline();
+      document.getElementById('uniAskHint').textContent = `${dl ? `CQMS orders ${uniformDayText(dl)}. ` : ''}CQMS gets a notification. Once asked, it cannot be withdrawn.`;
       if (!open.length && !done.length) document.getElementById('uniAsk').open = true;
 
       // Items
       const row = r => {
-        const id = escapeHtml(r.id), pay = r.status === 'received' ? null : uniformPayChip(r), cost = uniformCost(r);
-        const why = UPAY.why && UPAY.why.id === r.id && (UPAY.why.server || uniformReceiveBlock(r) === UPAY.why.text) ? UPAY.why.text : '';
+        const pay = r.status === 'requested' || r.status === 'ordered' || (r.status === 'received' && uniformPaidOk(r)) ? null : uniformPayChip(r), cost = uniformCost(r);
         const rejected = r.pay?.status === 'rejected' && r.pay.note ? `CQMS: ${r.pay.note}` : '';
         return `<li class="px-3 py-2.5 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-white">${escapeHtml(uniformFullLabel(r))}${r.qty > 1 ? ` <span class="text-slate-400">×${r.qty}</span>` : ''}${cost != null ? ` <span class="text-xs font-normal text-slate-400">· ${escapeHtml(rupees(cost))}</span>` : ''}</span>
-              <span class="block text-[11px] text-slate-500">${escapeHtml(uniformStepText(r))}${r.note ? ' · ' + escapeHtml(r.note) : ''}</span></span>
-            ${uniChip(UNI_STATUS_TEXT[r.status] || UNI_STATUS_TEXT.requested)}${pay ? uniChip(pay) : ''}
+              <span class="block text-[11px] text-slate-500">${escapeHtml(uniformStepText(r))}${r.note ? ' · ' + escapeHtml(r.note) : ''}</span>
+              <span class="flex flex-wrap gap-1 mt-1">${uniChip(UNI_STATUS_TEXT[r.status] || UNI_STATUS_TEXT.requested)}${pay ? uniChip(pay) : ''}</span></span>
           </div>
-          ${r.status === 'received' ? '' : `<div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-id="${id}" onclick="markMyUniformReceived(this.dataset.id)" class="${uniBtn} ${uniformReceiveBlock(r) ? 'border-slate-700 text-slate-400' : 'bg-emerald-900/40 border-emerald-700/60 text-emerald-200'}" ${UPAY.busy === r.id ? 'disabled' : ''}>Received</button>
-            ${r.pay?.proofId && r.pay.file ? `<button type="button" data-proof="${escapeHtml(r.pay.proofId)}" onclick="viewPayImage(this.dataset.proof)" class="${uniBtn} border-slate-700 text-slate-300">My screenshot</button>` : ''}
-            ${r.status === 'requested' && !uniformPaidOk(r) ? `<button type="button" data-id="${id}" onclick="withdrawMyUniform(this.dataset.id)" class="${uniBtn} border-rose-900/60 text-rose-300" ${UPAY.busy === r.id ? 'disabled' : ''}>Withdraw</button>` : ''}
-          </div>`}
+          ${r.pay?.proofId && r.pay.file && r.pay.status === 'submitted' ? `<div><button type="button" data-proof="${escapeHtml(r.pay.proofId)}" onclick="viewPayImage(this.dataset.proof)" class="${uniBtn} border-slate-700 text-slate-300">My screenshot</button></div>` : ''}
           ${rejected ? `<p class="text-[11px] text-rose-300">${escapeHtml(rejected)}</p>` : ''}
-          ${why ? `<p class="text-[11px] font-semibold text-amber-300" role="status">${escapeHtml(why)}</p>` : ''}
         </li>`;
       };
       document.getElementById('uniMineItems').innerHTML = open.length || done.length
@@ -8353,7 +8564,7 @@
 
       // Paying
       const payHost = document.getElementById('uniMinePay');
-      const owing = uniformOwing(open);
+      const owing = uniformOwing(mine);
       [...UPAY.skip].forEach(id => { if (!owing.some(r => r.id === id)) UPAY.skip.delete(id); });
       if (!owing.length) { payHost.innerHTML = ''; return; }
       const picked = owing.filter(r => !UPAY.skip.has(r.id));
@@ -8380,7 +8591,7 @@
               <span class="font-mono-num">${escapeHtml(rupees(uniformCost(r)))}</span></label></li>`).join('')}</ul>
           ${where}
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p class="text-[11px] text-slate-400">After paying, upload the screenshot. CQMS checks it before you collect.</p>
+            <p class="text-[11px] text-slate-400">Pay with the QR code, then upload the screenshot here. CQMS is told at once.</p>
             <label class="px-4 py-2 text-xs font-bold rounded-xl ${picked.length && UPAY.busy !== 'pay' ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 pointer-events-none'}">${UPAY.busy === 'pay' ? 'Sending…' : 'Upload payment screenshot'}
               <input type="file" accept="image/*" class="sr-only" onchange="payMyUniform(this)" ${picked.length && UPAY.busy !== 'pay' ? '' : 'disabled'}></label>
           </div>
@@ -8390,31 +8601,40 @@
       const host = document.getElementById('uniAskChips'); if (!host) return;
       host.innerHTML = UNIFORM_ITEMS.map(i => `<button type="button" class="af-chip text-xs" aria-pressed="${UPAY.ask.items.has(i.key)}" onclick="toggleAskItem('${i.key}')">${escapeHtml(i.label)}</button>`).join('');
       document.getElementById('uniAskCustom').classList.toggle('hidden', !UPAY.ask.items.has('custom'));
-      document.getElementById('uniAskSizeRow').classList.toggle('hidden', !UNIFORM_ITEMS.some(i => i.sized && UPAY.ask.items.has(i.key)));
+      // One size box for each sized item ticked.
+      const sized = UNIFORM_ITEMS.filter(i => i.sized && UPAY.ask.items.has(i.key));
+      const box = document.getElementById('uniAskSizes');
+      box.classList.toggle('hidden', !sized.length);
+      box.innerHTML = sized.map(i => `<label class="text-[11px] font-bold text-slate-400">${escapeHtml(i.sizeLabel)}
+          <input type="text" id="uniAskSize-${i.key}" data-item="${i.key}" maxlength="12" placeholder="${escapeHtml(i.sizeHint)}" value="${escapeHtml(UPAY.ask.sizes[i.key] || '')}" oninput="UPAY.ask.sizes[this.dataset.item] = this.value" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-sky-500">
+        </label>`).join('');
     }
     function toggleAskItem(key) {
       const set = UPAY.ask.items;
       if (set.has(key)) set.delete(key); else set.add(key);
-      // Fill in the size from this cadet's last beret.
+      // Fill in the size from this cadet's last request for it.
       const me = app.myCadet();
-      if (key === 'beret' && set.has(key) && !UPAY.ask.size && me) { UPAY.ask.size = lastUniformSize(me.id, 'beret'); document.getElementById('uniAskSize').value = UPAY.ask.size; }
+      if (uniformSized(key) && set.has(key) && !UPAY.ask.sizes[key] && me) UPAY.ask.sizes[key] = lastUniformSize(me.id, key);
       renderUniformAskChips();
       if (key === 'custom' && set.has('custom')) document.getElementById('uniAskCustom').focus();
+      else if (uniformSized(key) && set.has(key) && !UPAY.ask.sizes[key]) document.getElementById('uniAskSize-' + key)?.focus();
     }
     async function askUniform() {
       const a = UPAY.ask;
-      const items = UNIFORM_ITEMS.filter(i => a.items.has(i.key)).map(i => ({ item: i.key, ...(i.key === 'custom' ? { custom: a.custom.trim() } : {}), ...(i.sized ? { size: a.size.trim() } : {}) }));
+      const items = UNIFORM_ITEMS.filter(i => a.items.has(i.key)).map(i => ({ item: i.key, ...(i.key === 'custom' ? { custom: a.custom.trim() } : {}), ...(i.sized ? { size: String(a.sizes[i.key] || '').trim() } : {}) }));
       const qty = parseInt(a.qty, 10);
       if (!items.length) { app.showToast('Pick at least one item.'); return; }
       if (items.some(i => i.item === 'custom' && !i.custom)) { app.showToast('Write what the other item is.'); document.getElementById('uniAskCustom').focus(); return; }
-      if (items.some(i => uniformSized(i.item) && !i.size)) { app.showToast('Enter your beret size.'); document.getElementById('uniAskSize').focus(); return; }
+      const noSize = items.find(i => uniformSized(i.item) && !i.size);
+      if (noSize) { app.showToast(`Enter your ${UNIFORM_ITEMS.find(i => i.key === noSize.item).sizeLabel.toLowerCase()}.`); document.getElementById('uniAskSize-' + noSize.item)?.focus(); return; }
+      if (!(await askConfirm(`Ask for ${items.map(i => uniformFullLabel(i) + (qty > 1 ? ' ×' + qty : '')).join(', ')}? Once asked it cannot be withdrawn.`, { ok: 'Ask' }))) return;
       if (!(qty >= 1 && qty <= 20)) { app.showToast('Quantity must be between 1 and 20.'); return; }
       const btn = document.getElementById('uniAskBtn');
       btn.disabled = true; btn.textContent = 'Sending…';
       try {
         const r = await api('uniformRequest', { items, qty, note: a.note.trim() });
-        UPAY.ask = { items: new Set(), custom: '', size: '', qty: '1', note: '' };
-        ['uniAskCustom', 'uniAskSize', 'uniAskNote'].forEach(id => { document.getElementById(id).value = ''; });
+        UPAY.ask = { items: new Set(), custom: '', sizes: {}, qty: '1', note: '' };
+        ['uniAskCustom', 'uniAskNote'].forEach(id => { document.getElementById(id).value = ''; });
         document.getElementById('uniAskQty').value = '1';
         document.getElementById('uniAsk').open = false;
         renderUniformAskChips();
@@ -8422,29 +8642,6 @@
         await app.refreshFromRemote();
       } catch (e) { app.showToast(e.message); }
       finally { btn.disabled = false; btn.textContent = 'Ask'; renderUniformPage(); }
-    }
-    async function markMyUniformReceived(id) {
-      const r = uniformFind([id])[0]; if (!r) return;
-      const block = uniformReceiveBlock(r);
-      if (block) {
-        UPAY.why = { id, text: block };
-        app.showToast(block);
-        renderUniformMine();
-        return;
-      }
-      if (!(await askConfirm(`Mark ${uniformFullLabel(r)} as received? Do this once you have it in hand.`, { ok: 'Mark' }))) return;
-      UPAY.busy = id; UPAY.why = null; renderUniformMine();
-      try { await api('uniformReceived', { id }); app.showToast('Marked received.'); await app.refreshFromRemote(); }
-      catch (e) { UPAY.why = { id, text: e.message, server: true }; app.showToast(e.message); }
-      finally { UPAY.busy = null; renderUniformPage(); }
-    }
-    async function withdrawMyUniform(id) {
-      const r = uniformFind([id])[0]; if (!r) return;
-      if (!(await askConfirm(`Withdraw your request for ${uniformFullLabel(r)}?`, { ok: 'Withdraw', danger: true }))) return;
-      UPAY.busy = id; renderUniformMine();
-      try { await api('uniformCancel', { id }); app.showToast('Request withdrawn.'); await app.refreshFromRemote(); }
-      catch (e) { app.showToast(e.message); }
-      finally { UPAY.busy = null; renderUniformPage(); }
     }
     function toggleUniformPayItem(id, on) {
       if (on) UPAY.skip.delete(id); else UPAY.skip.add(id);
@@ -8461,7 +8658,7 @@
       try {
         const image = await shrinkImage(file);
         await api('uniformPay', { ids, image });
-        app.showToast('Payment screenshot sent. CQMS will check it.');
+        app.showToast('Payment screenshot sent. CQMS was told.');
         await app.refreshFromRemote();
       } catch (e) { app.showToast(e.message); }
       finally { UPAY.busy = null; renderUniformPage(); }
@@ -8482,7 +8679,7 @@
       const rows = [...groups].sort((a, b) => (a[1][0].pay.at || 0) - (b[1][0].pay.at || 0));
       host.innerHTML = `<div>
           <h3 class="font-extrabold text-white">Payments to check <span class="text-sm text-amber-300 font-mono-num">${rows.length}</span></h3>
-          <p class="text-xs text-slate-500 mt-0.5">Check each screenshot against the account before approving. Approved items can be collected once they arrive.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Check each screenshot against the account before marking it paid. The screenshot is deleted once approved, to save space.</p>
         </div>
         <ul class="rounded-xl border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/70">${rows.map(([proofId, items]) => {
           const amount = items.reduce((s, r) => s + (uniformCost(r) || 0), 0), p = escapeHtml(proofId), busy = UPAY.busy === proofId;
@@ -8490,7 +8687,7 @@
             <span class="min-w-0 flex-1"><span class="block text-sm text-white"><button type="button" class="font-semibold hover:underline text-left" data-cadet="${escapeHtml(items[0].cadetId)}" onclick="openCadetProfile(this.dataset.cadet)">${escapeHtml(uniformCadetName(items[0].cadetId))}</button> <span class="font-mono-num text-amber-300">${escapeHtml(rupees(amount))}</span></span>
               <span class="block text-[11px] text-slate-500">${escapeHtml(items.map(r => uniformFullLabel(r) + (r.qty > 1 ? ' ×' + r.qty : '')).join(', '))} · sent ${escapeHtml(app.formatDate(items[0].pay.at))}</span></span>
             ${items.some(r => r.pay.file) ? `<button type="button" data-proof="${p}" onclick="viewPayImage(this.dataset.proof)" class="${uniBtn} border-slate-700 text-slate-200">Screenshot</button>` : ''}
-            <button type="button" data-proof="${p}" onclick="decidePayment(this.dataset.proof, true)" class="${uniBtn} bg-emerald-900/40 border-emerald-700/60 text-emerald-200" ${busy ? 'disabled' : ''}>Approve</button>
+            <button type="button" data-proof="${p}" onclick="decidePayment(this.dataset.proof, true)" class="${uniBtn} bg-emerald-900/40 border-emerald-700/60 text-emerald-200" ${busy ? 'disabled' : ''}>Paid</button>
             <button type="button" data-proof="${p}" onclick="decidePayment(this.dataset.proof, false)" class="${uniBtn} border-rose-900/60 text-rose-300" ${busy ? 'disabled' : ''}>Not accepted</button>
           </li>`;
         }).join('')}</ul>`;
@@ -8500,12 +8697,12 @@
       const items = uniformRequests().filter(r => r.pay?.proofId === proofId);
       const who = items[0] ? uniformCadetName(items[0].cadetId) : 'this cadet';
       let note = '';
-      if (ok) { if (!(await askConfirm(`Approve the payment from ${who}? Only approve it once the money is in the account.`, { ok: 'Approve' }))) return; }
+      if (ok) { if (!(await askConfirm(`Mark the payment from ${who} as paid? Only do this once the money is in the account.`, { ok: 'Paid' }))) return; }
       else { note = (await askText(`Why is the payment from ${who} not accepted? The cadet sees this.`, 'Payment not received')); if (note === null) return; }
       UPAY.busy = proofId; renderUniformPayChecks();
       try {
         await api('payDecide', { proofId, ok, note: note.trim() });
-        app.showToast(ok ? 'Payment approved. The cadet was told.' : 'Marked not accepted. The cadet was told.');
+        app.showToast(ok ? 'Marked paid. The cadet was told.' : 'Marked not accepted. The cadet was told.');
         await app.refreshFromRemote();
       } catch (e) { app.showToast(e.message); }
       finally { UPAY.busy = null; renderUniformPage(); }
@@ -8669,8 +8866,8 @@
     /** Re-price a placed order with today's prices (e.g. the shop's price changed). */
     async function applyUniformPricesToOrder() {
       if (!app.can('uniform')) return;
-      const order = uniformCurrentOrder(); if (!order.placed) return;
-      const list = order.requests.filter(r => { const now = uniformPriceOf(uniformKey(r)); return now != null && now !== r.unitPrice; });
+      const order = uniformCurrentOrder(); if (!order) return;
+      const list = order.requests.filter(r => { const now = uniformPriceOf(uniformKey(r)); return now != null && now !== r.unitPrice && !uniformPaidOk(r); });
       if (!list.length) return;
       const before = uniformBill(order.requests).total;
       const after = uniformBill(order.requests.map(r => list.includes(r) ? { ...r, unitPrice: uniformPriceOf(uniformKey(r)) } : r)).total;
@@ -8681,9 +8878,9 @@
     /** WhatsApp text of the bill for the order being viewed. */
     function copyUniformBill() {
       const order = uniformCurrentOrder();
-      if (!order.requests.length) { app.showToast('Nothing in this order.'); return; }
+      if (!order?.requests.length) { app.showToast('Nothing in this order.'); return; }
       const bill = uniformBill(order.requests);
-      let msg = order.placed ? `*Uniform bill – order ${order.number}* (placed ${app.formatDate(order.placedAt)})\n\n` : '*Uniform bill – next order* (not placed yet)\n\n';
+      let msg = `*Uniform bill – order ${order.number}* (ordered ${app.formatDate(order.placedAt)})\n\n`;
       bill.lines.forEach(l => { msg += `${l.label}: ${l.qty}${l.each != null ? ` × ${rupees(l.each)}` : ''} = ${rupees(l.amount)}${l.missing ? ' (no price for some)' : ''}\n`; });
       msg += `\n*Total: ${rupees(bill.total)}*\n`;
       if (bill.missing) msg += `(${uniPlural(bill.missing, 'request')} without a price not counted)\n`;
@@ -8692,12 +8889,12 @@
       app.copyToClipboard(msg, `Copied bill (${rupees(bill.total)})`);
     }
 
-    /** WhatsApp text for the order being viewed: totals to buy first, then who needs what. */
+    /** WhatsApp text for the order being viewed: totals first, then who gets what (for handing out). */
     function copyUniformOrderList() {
       const order = uniformCurrentOrder();
-      const groups = uniformGroups(order.requests);
+      const groups = uniformGroups(order ? order.requests : []);
       if (!groups.length) { app.showToast('Nothing in this order.'); return; }
-      let msg = order.placed ? `*Uniform order ${order.number}* (placed ${app.formatDate(order.placedAt)})\n` : '*Uniform order* (to place)\n';
+      let msg = `*Uniform order ${order.number}* (ordered ${app.formatDate(order.placedAt)})\n`;
       groups.forEach(g => { msg += `\n${g.label} – ${g.total}${g.sizes.length ? ` (${g.sizes.map(([s, n]) => `${s === 'Size not given' ? 'no size' : 'size ' + s} ×${n}`).join(', ')})` : ''}`; });
       msg += '\n\n*Who needs what*\n';
       groups.forEach(g => {
@@ -9876,7 +10073,7 @@
         out.billed += c;
         if (uniformPaidOk(r)) out.collected += c;
         else if (r.pay?.status === 'submitted') out.waiting += c;
-        else if (c > 0) { out.unpaid += c; out.owing.set(r.cadetId, (out.owing.get(r.cadetId) || 0) + c); }
+        else if (c > 0) { out.unpaid += c; if (r.status === 'arrived' || r.status === 'received') out.owing.set(r.cadetId, (out.owing.get(r.cadetId) || 0) + c); }
       });
       return out;
     }
@@ -9890,15 +10087,15 @@
       const owing = [...all.owing].sort((a, b) => b[1] - a[1]);
       host.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-3">
-          <div><h3 id="uniPaySumHeading" class="font-extrabold text-white">Payments</h3><p class="text-xs text-slate-400 mt-0.5">Money for placed orders: approved, waiting for you to check, and not paid yet.</p></div>
+          <div><h3 id="uniPaySumHeading" class="font-extrabold text-white">Payments</h3><p class="text-xs text-slate-400 mt-0.5">Money for placed orders: paid, waiting for you to check, and not paid yet. "Who still owes" counts only items already with you or collected.</p></div>
           ${owing.length ? '<button type="button" onclick="copyUniformOwing()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy who still owes</button>' : ''}
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          ${[['Billed', all.billed, 'text-white'], ['Collected', all.collected, 'text-emerald-300'], ['To check', all.waiting, 'text-amber-300'], ['Not paid', all.unpaid, 'text-rose-300']].map(([l, v, tone]) => `<div class="pay-tile"><p class="text-[11px] text-slate-400">${l}</p><b class="${tone} font-mono-num" data-money="${v}">${esc(rupees(v))}</b></div>`).join('')}
+          ${[['Billed', all.billed, 'text-white'], ['Paid', all.collected, 'text-emerald-300'], ['To check', all.waiting, 'text-amber-300'], ['Not paid', all.unpaid, 'text-rose-300']].map(([l, v, tone]) => `<div class="pay-tile"><p class="text-[11px] text-slate-400">${l}</p><b class="${tone} font-mono-num" data-money="${v}">${esc(rupees(v))}</b></div>`).join('')}
         </div>
-        ${all.billed ? `<div class="pay-bar" role="img" aria-label="${pct(all.collected)}% collected"><i class="bar-fill" style="width:${pct(all.collected)}%;background:#35996E"></i><i class="bar-fill" style="width:${pct(all.waiting)}%;background:#C99A35"></i><i class="bar-fill" style="width:${pct(all.unpaid)}%;background:#C8102E"></i></div>` : ''}
+        ${all.billed ? `<div class="pay-bar" role="img" aria-label="${pct(all.collected)}% paid"><i class="bar-fill" style="width:${pct(all.collected)}%;background:#35996E"></i><i class="bar-fill" style="width:${pct(all.waiting)}%;background:#C99A35"></i><i class="bar-fill" style="width:${pct(all.unpaid)}%;background:#C8102E"></i></div>` : ''}
         ${all.unpriced ? `<p class="text-[11px] text-amber-300">${all.unpriced} item${all.unpriced === 1 ? ' has' : 's have'} no price yet and ${all.unpriced === 1 ? 'is' : 'are'} not counted.</p>` : ''}
-        ${orders.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1.5 pr-2 font-semibold">Order</th><th class="py-1.5 px-2 font-semibold text-right">Billed</th><th class="py-1.5 px-2 font-semibold text-right">Collected</th><th class="py-1.5 px-2 font-semibold text-right">To check</th><th class="py-1.5 pl-2 font-semibold text-right">Not paid</th></tr></thead>
+        ${orders.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1.5 pr-2 font-semibold">Order</th><th class="py-1.5 px-2 font-semibold text-right">Billed</th><th class="py-1.5 px-2 font-semibold text-right">Paid</th><th class="py-1.5 px-2 font-semibold text-right">To check</th><th class="py-1.5 pl-2 font-semibold text-right">Not paid</th></tr></thead>
           <tbody class="divide-y divide-slate-800">${orders.map(o => { const m = uniformMoney(o.requests); return `<tr><td class="py-1.5 pr-2 text-slate-200">Order ${o.number} <span class="text-slate-500">· ${esc(app.formatDate(o.placedAt))}</span></td><td class="py-1.5 px-2 text-right font-mono-num text-slate-200">${esc(rupees(m.billed))}</td><td class="py-1.5 px-2 text-right font-mono-num text-emerald-300">${esc(rupees(m.collected))}</td><td class="py-1.5 px-2 text-right font-mono-num text-amber-300">${esc(rupees(m.waiting))}</td><td class="py-1.5 pl-2 text-right font-mono-num text-rose-300">${esc(rupees(m.unpaid))}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">No orders placed yet.</p>'}
         ${owing.length ? `<details class="text-xs"><summary class="cursor-pointer text-slate-400 hover:text-slate-200">Who still owes (${owing.length})</summary><ul class="mt-2 space-y-1">${owing.map(([id, v]) => `<li class="flex justify-between gap-2"><span class="text-slate-200">${esc(uniformCadetName(id))}</span><b class="font-mono-num text-rose-300">${esc(rupees(v))}</b></li>`).join('')}</ul></details>` : ''}`;
       host.querySelectorAll('[data-money]').forEach(el => countMoney(el, Number(el.dataset.money)));
@@ -11464,11 +11661,11 @@
         if (myLeave) cards.push(card('Leave', esc(leaveRange(myLeave)), myLeave.from <= today ? 'You are on leave now' : 'Approved', { go: "switchCadetFlowPage('parades'); openLeaveList()" }));
         else if (waitingLeave.length) cards.push(card('Leave', esc(leaveRange({ from: waitingLeave[0].fromDate, to: waitingLeave[0].toDate })), 'Waiting for approval', { go: "switchCadetFlowPage('parades'); openLeaveList()" }));
         // Uniform: to pay or to collect.
-        const uni = uniformRequests().filter(r => r.cadetId === me.id && r.status === 'arrived');
-        const toPay = uni.filter(r => uniformReceiveBlock(r) && r.pay?.status !== 'submitted' && uniformUnitPrice(r) != null);
-        const toCollect = uni.filter(r => !uniformReceiveBlock(r));
-        if (toPay.length) cards.push(card('Uniform', `${toPay.length} item${toPay.length === 1 ? '' : 's'} to pay for`, esc(toPay.map(uniformFullLabel).join(', ')), { go: "switchCadetFlowPage('uniform')", warn: true }));
-        else if (toCollect.length) cards.push(card('Uniform', `${toCollect.length} item${toCollect.length === 1 ? '' : 's'} ready to collect`, esc(toCollect.map(uniformFullLabel).join(', ')), { go: "switchCadetFlowPage('uniform')" }));
+        const myUni = uniformRequests().filter(r => r.cadetId === me.id);
+        const toPay = uniformOwing(myUni);
+        const toCollect = myUni.filter(r => r.status === 'arrived');
+        if (toCollect.length) cards.push(card('Uniform', `${toCollect.length} item${toCollect.length === 1 ? '' : 's'} to collect`, `${esc(toCollect.map(uniformFullLabel).join(', '))} · from CQMS at your next parade${toPay.length ? ` · pay ${esc(rupees(toPay.reduce((s, r) => s + (uniformCost(r) || 0), 0)))}` : ''}`, { go: "switchCadetFlowPage('uniform')", warn: toPay.length > 0 }));
+        else if (toPay.length) cards.push(card('Uniform', `${esc(rupees(toPay.reduce((s, r) => s + (uniformCost(r) || 0), 0)))} to pay`, esc(toPay.map(uniformFullLabel).join(', ')), { go: "switchCadetFlowPage('uniform')", warn: true }));
         // Mess duty.
         const mess = messDays().find(d => d.date >= today && (d.cadetIds || []).includes(me.id));
         if (mess) cards.push(card(MESS_NAME, mess.date === today ? 'Today' : esc(dayLabel(mess.date)), esc(messTitle(mess)), { go: `switchCadetFlowPage('parades'); openParadeDetail('${esc(mess.paradeId || '')}')`, warn: mess.date === today }));
@@ -13711,8 +13908,8 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Can\'t do it?', 'Tap Can\'t do it? on your duty. Swap with a cadet: pick a cadet coming to that parade; when they agree, it is theirs (you can offer to take one of theirs in return). Give a reason: like a late or absence request, a sergeant or above decides; if they do not accept it, you are told you must still do it.']
       ] },
       { id: 'uniform', title: 'Uniform and equipment', who: 'Everyone', items: [
-        ['Ask for uniform items', 'Uniform page: pick the items (beret size if you need one). The CQMS adds them to the next order. You can withdraw an item until the order is placed.'],
-        ['Pay and collect', 'When the item has a price, pay with the QR code or UPI ID on the Uniform page and upload the payment screenshot. The CQMS checks it. Once the order has arrived and your payment is approved, collect the item and tap Received.'],
+        ['Ask for uniform items', 'Uniform page: pick the items (with your size for a beret or DMS boots) and tap Ask, any time. The CQMS is told. An asked item cannot be withdrawn, so check before asking. If an order date is set, you are reminded the evening before.'],
+        ['Pay and collect', 'You are told when your items are ordered, and again when they are with the CQMS: collect them at your next parade. Pay the amount shown with the QR code or UPI ID on the Uniform page and upload the screenshot; the CQMS is told at once. You can pay before or after collecting.'],
         ['Equipment', 'Equipment the CQMS issued to you shows on the Uniform page with the date it is due back. You are told when it is overdue.'],
       ] },
       { id: 'notices', title: 'Notices, questions and sign-ups', who: 'Everyone', items: [
@@ -13760,8 +13957,9 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Camps', 'Cadet Roster page, Camps: record who went where. Vacancy open to limits the list to some years or one wing (SD or SW) when the vacancy is only for them. Add a link to the photos if there is an album. Camps count towards certificates.'],
       ] },
       { id: 'cqms', title: 'Uniform orders and payments', who: 'CQMS and the administrator', items: [
-        ['Orders', 'Uniform page: place the order for everything requested (prices are copied onto it), mark it arrived when the items come. Use current prices re-prices a placed order.'],
-        ['Payments', 'Set the UPI ID, payee and QR code under payment details. Approve or turn down each payment screenshot. The payment summary shows who still owes what.'],
+        ['To order', 'Uniform page, To order: item totals without names, sized items split by size (tap to open). Tick items into the cart and tap Order cart, or Order all. Each order gets its own number and bill. The cadets are told. Set the order date there: everyone is reminded the evening before, and you on the day.'],
+        ['Orders', 'Pick an order, tick items (or none for the whole order) and tap Received when they come from the shop (the cadets are told to collect at their next parade and what to pay), Collected when handed over, Paid when paid. Step back undoes a mark. Use current prices re-prices what is not paid yet.'],
+        ['Payments', 'Set the UPI ID, payee and QR code under Where cadets pay. Each screenshot comes with a notification; mark it Paid or Not accepted (the screenshot is then deleted to save space). If an item is collected but not paid, you are told after a day and again after 3 days.'],
         ['Equipment', 'Issue equipment to a cadet with a return date, and mark it Returned.'],
       ] },
       { id: 'admin', title: 'Running the site', who: 'Administrator', items: [

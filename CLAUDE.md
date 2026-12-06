@@ -26,10 +26,10 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
   - `requests`: SGT and above (see and decide late/absence requests, add reports). A SGT sees and decides only cadets of their own company (a SGT with no company sees all); CQMS, CSM, JUO, SUO and the administrator see all (`requestsFor` in rules.mjs, `requestsForCadet` on the site; the server filters `requests` and checks `decide`, `excuse`, `reportImage`, `messOutDecide`, and tells only those seniors about `messOut`)
   - `attendance`: SGT and above, and POCs (mark parade attendance)
   - POC (point of contact): a tick next to the rank in the roster editor (`cadet.poc === true`). A POC also gets `write`, `task` and `attendance` whatever their rank (`POC_POWERS` in both files; `cadetflow_my_access()` counts them as writers).
-  - `uniform`: CQMS (place orders, mark arrived, approve payments, prices, payment details)
+  - `uniform`: CQMS (order, mark received/collected/paid, approve payments, prices, payment details, order date)
   - Timetables: the administrator and POCs (`canEditTimetables`, body class `can-timetables`); a POC saves through server `setTimetable` because `cadets` is locked.
   - Administrator only: roster (including regimental numbers), accounts, deleting tasks and parades, restoring data
-- Every approved cadet, whatever their rank: their own uniform requests, payment screenshots and "received", and their own late/absence requests.
+- Every approved cadet, whatever their rank: their own uniform requests (no withdrawing) and payment screenshots, and their own late/absence requests.
 - Powers always follow the current roster: a rank or POC change reaches every open page with the next sync (`rerenderAfterRemote` re-applies `applyAccessUI`), and the server and database read the roster on every request. Setting a second CQMS warns that the old one keeps uniform powers until their rank changes.
 - Checks: `app.can(perm)`, `app.canEdit()` (= `write`), `app.isAdmin()`, `app.myCadet()`. Body classes `can-edit`, `can-parade`, `can-requests`, `can-attendance`, `can-uniform`, `is-admin`, `has-cadet`, `signed-in` hide buttons through CSS.
 - The old `editor`/`senior` role gives nothing now: link those accounts to their cadets.
@@ -42,7 +42,7 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 - Notifications (web push) go to people, not devices: boxes with `data-notify` on Home and Parades (`renderNotifyBoxes()`) save the device for the signed-in account.
   - A parade notifies only the accounts whose cadet is expected at it: company, years or picked cadets (`paradeRecipients` in rules.mjs). Accounts not linked to a cadet get every parade.
   - `saveParade()` calls `announceNewParade(id)` for new upcoming parades. Upcoming parades also have "Send notification" (`sendParadeNotification`). Each parade is announced once; administrators can re-send (`again: true`).
-  - Uniform requests and payments notify the CQMS. Decisions notify the cadet.
+  - Uniform requests (one notification per ask) and payments ("X has paid Rs Y for N items") notify the CQMS. Ordered and received from the shop notify the cadet (`uniformTell`, once per item, key `uniordered:<id>` / `uniarrived:<id>`; the arrived one names the next parade and the amount to pay). Payment decisions notify the cadet.
   - `sw.js` shows the push and opens `?parade=<id>` or `?page=<page>`. iPhone needs Add to Home Screen first (iOS 16.4+).
 
 ## Notices, parade calendar, camps, mess duty, new year, payments, activity (2026-11-08)
@@ -54,7 +54,7 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 - Camps (Cadet Roster page, `renderCamps`, `#campModal`): `parade` power (JUO, SUO, administrator) records them; shown on profiles.
 - New academic year (administrator, Cadet Roster page): 1st → 2nd, 2nd → 3rd, 3rd years move to `alumni` ("Past cadets", with Bring back). `alumni` is locked like `cadets` (`lockedKeys`, the guard trigger, `guardRefuses`).
 - Mess duty (Parades page, Mess duty dialog, `renderMessCard`, `openMessDialog(pid)`): see the 2026-11-11 section.
-- Uniform payment summary for the CQMS (`renderUniPaySummary`): billed, collected, to check, not paid, per order, who still owes.
+- Uniform payment summary for the CQMS (`renderUniPaySummary`): billed, paid, to check, not paid, per order, who still owes (only items already with the CQMS or collected).
 - Activity log page (`#activityPage`, from the account menu or Data menu): the history with search, kinds and dates. History entries now carry `by`.
 
 ## Leave, quick find, Your day, calendar, register, certificates, questions, backups (2026-11-09)
@@ -109,7 +109,7 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
   - Users can read only their own row; every change goes through `cadetflow-api`.
 - Table `cadetflow_requests`: cadets' late/absence requests and leave (`kind 'leave'`, `from_date`, `to_date`). Only the server uses it.
 - Tables `cadetflow_answers` (answers to notice questions), `cadetflow_backups` (copies of the shared data), `cadetflow_quiz`, `cadetflow_quiz_scores`, `cadetflow_suggestions`: service role only.
-- Table `cadetflow_settings`: `payment` = `{ upi, payee, note, qr }`.
+- Table `cadetflow_settings`: `payment` = `{ upi, payee, note, qr }`; `uniformDeadline` = `{ date: 'YYYY-MM-DD', by, at }` (the next uniform order date, set by the CQMS with `setUniformDeadline`, returned by `payInfo` as `deadline`).
 - Private bucket `cadetflow-report-files`: request screenshots under `<parade id>/`, payment screenshots under `pay/`, the payment QR under `settings/`. Shown through signed links only.
 - Push tables `cadetflow_push_subscriptions` (with `user_id`), `cadetflow_push_keys`, `cadetflow_push_sent` are service-role only.
 - Schema: `supabase/migrations/20261107_cadet_accounts.sql` (additive). The read lock-down is `supabase/launch/cadet_accounts_launch.sql`.
@@ -119,13 +119,18 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 - Cadet fields: `id, name, rank, wing, company, year ('1st'|'2nd'|'3rd'|''), cycle, regNo?, free?` (timetable halves like `MON1`). Ranks: CDT, LCPL, CPL, SGT, CQMS, CSM, JUO, SUO. Companies: Jessami, Kohima, Naushera, or `No company` (CSM/CQMS).
 - `regNo` (regimental number) is upper case with no spaces and unique. The administrator edits it on the Cadet Roster.
 - 3rd years are left out of Availability.
-- Uniform: `state.uniform` holds one request per cadet per item.
-  - Status: `requested` (in the next order), then `ordered` (the CQMS placed the order, which stamps one `orderId` on its requests; orders are derived from `orderId`, there is no separate list), then `arrived` (the CQMS has the items), then `received` (collected).
-  - Cadets add their own requests (`self: true`) through `cadetflow-api`.
-  - Berets carry a per-cadet `size`; other items are one size. Older ordered requests without `orderId` get `order-<orderedAt>` in `normalizeUniform`.
+- Uniform: `state.uniform` holds one request per cadet per item. It works like a shopping cart.
+  - Status: `requested` (waiting, shown in "To order"), then `ordered` (each time the CQMS orders the cart, or Order all, the items picked get one new `orderId` and one bill, however many there are; orders are derived from `orderId`, there is no separate list), then `arrived` (the CQMS received them from the shop; shown as "With CQMS, to collect"), then `received` (collected by the cadet). Collecting does not wait for payment, and Collected from `ordered` also stamps `arrivedAt`.
+  - "To order" (`renderUniformCart`) shows item totals only, no names; sized items open to their sizes. Cart keys are the item key or `key|size` (`UNI.cart`, `uniformCartKey`). "Who asked" below it is only for fixing a mistake.
+  - Orders (`renderUniformOrder`): tick items (`UNI.sel`), or none for the whole order, then Received / Collected / Paid / Step back (`markUniformOrder`, Undo in the toast). Received and placing call the server `uniformTell` after saving.
+  - Cadets add their own requests (`self: true`) through `cadetflow-api`; they cannot withdraw them (`uniformCancel` and `uniformReceived` are CQMS only).
+  - Sized items (`sized: true` in `UNIFORM_ITEMS`, both files): beret and DMS boots; each request carries the cadet's `size`. Older ordered requests without `orderId` get `order-<orderedAt>` in `normalizeUniform`.
+  - Order date: the CQMS sets it on the page; everyone is told once when it is set, reminded from 18:00 the evening before, and the CQMS from 09:00 on the day (`uniformDeadlineDue`, keys `unideadline:set|eve|day:<date>`).
+  - The administrator can clear every request and order (`uniformWipe`; prices, payment details and equipment stay).
 - Uniform payment: `pay = { status: 'submitted'|'approved'|'rejected', proofId, file, at, decidedAt, … }`.
-  - The cadet pays with the QR or UPI ID on the page and uploads a screenshot. The CQMS approves or turns it down.
-  - A cadet can mark an item received only once it has arrived and is paid and approved, or costs nothing. The reason it is blocked comes from `uniformReceiveBlock`, which gives the same text on the site and the server.
+  - The cadet pays only for items the CQMS has or handed over (`uniformOwing` / `uniformOwes`), with the QR or UPI ID on the page, and uploads a screenshot. The CQMS approves (Paid) or turns it down, or marks items paid on the order (cash).
+  - The screenshot is deleted as soon as the payment is approved (`payProofsToDelete`), to save storage.
+  - `remind` tells the CQMS about items collected but not paid after 24 hours and again after 3 days, once per cadet each (`uniformUnpaidDue`, key `uniunpaid:<cadet>:<oldest id>:<stage>`).
 - Uniform prices: `state.uniformPrices` = `[{ id: item key ('beret', 'custom:<name lowercased>'), price, label? }]`, edited on the Uniform page by the CQMS. The next order uses current prices. Placing an order copies each price onto its requests as `unitPrice` ("Use current prices" re-prices a placed order). Bill = `uniformBill(requests)`.
 - Parades have a `kind`: shooting, drill, classroom (title = that name) or custom (own title). Older parades count as custom.
 - Late/absence:
@@ -159,7 +164,7 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 
 ## Launched (2026-11-07) and the restore point
 The sign-in version is live on `main`. On live the lock-down was applied with `alter policy` (same rules as `supabase/launch/cadet_accounts_launch.sql`); unowned old push devices were left in place (they get no notifications).
-To go back to the old public site, follow `supabase/launch/rollback_to_public_site.sql`: git tag `restore-before-signin` (c74f579, the old site and old `cadetflow-push`), table `cadetflow_restore_point` row 1 on live (data, accounts and access rules as they were), and a local copy of the data in `~/Documents/NCC/cadetflow-restore-point/` (never commit it).
+To go back to the old public site, follow `supabase/launch/rollback_to_public_site.sql`: git tag `restore-before-signin` (a23a44f, was c74f579 before the 2026-12-06 rewrite that removed Claude co-author lines; the old site and old `cadetflow-push`), table `cadetflow_restore_point` row 1 on live (data, accounts and access rules as they were), and a local copy of the data in `~/Documents/NCC/cadetflow-restore-point/` (never commit it).
 
 ## Liveliness (2026-11-08)
 - Home: `#homeHello` greeting (`renderHello`), "online now" count from Realtime presence on channel `cadetflow-online` (`startPresence`, `LIVE`; each device sends only a random id kept in localStorage `cf-device`, never names), and a countdown that shows seconds in the last hour (`[data-until]`, `untilShort`). A 1-second ticker updates `[data-until]` and, every 30 s, `[data-ago]` times. `renderHomeNow` rewrites only when its HTML changed.
