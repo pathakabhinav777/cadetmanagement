@@ -1828,7 +1828,7 @@ test('uniform prices: edited on the page, bill per order, placed orders keep the
   noErrors(a, b, v);
 }));
 
-test('parade type: Shooting, Drill, Classroom or a custom name', () => withBrowser(async browser => {
+test('parade type: Firing, Drill, Classroom or a custom name', () => withBrowser(async browser => {
   const db = makeDb();
   const a = await openAs(browser, db, 'user-a');
   const create = (kind, name) => run(a, ({ kind, name }) => {
@@ -1854,7 +1854,7 @@ test('parade type: Shooting, Drill, Classroom or a custom name', () => withBrows
   await run(a, () => app.closeModal('paradeModal'));
   r = await create('custom', 'Map reading');
   await flush(a);
-  assert.deepEqual(db.row.state.parades.map(p => [p.kind, p.title]).sort(), [['custom', 'Map reading'], ['shooting', 'Shooting']]);
+  assert.deepEqual(db.row.state.parades.map(p => [p.kind, p.title]).sort(), [['custom', 'Map reading'], ['shooting', 'Firing']]);
   // Editing shows the saved type; older parades without a type count as custom
   const shoot = db.row.state.parades.find(p => p.kind === 'shooting').id;
   await run(a, id => { openParadeModal(id); setParadeKind('drill'); if (!PAR.editId && !paradeTurnoutValue()) setParadeTurnout('Full turnout in uniform', false); saveParade(); }, shoot);
@@ -4969,4 +4969,135 @@ test('notifications go to exactly who they are about (company, years, wing); not
   await db.api(null, 'remind');
   assert.deepEqual(db.pushes.filter(p => p.payload.title === 'Request waiting for you').map(p => p.userId), ['user-m']);
   noErrors(admin, c, thirteen);
+}));
+
+/** A parade made straight in the shared data: started `minAgo` minutes ago, for the cadets given. */
+const nowParade = (page, { id = 'p-now', kind = 'drill', title = 'Drill', minAgo = 30, cadetIds, reports = [] } = {}) => run(page, ({ id, kind, title, minAgo, cadetIds, reports }) => {
+  app.state.parades = normalizeParades([...(app.state.parades || []), { id, kind, title, reportAt: Date.now() - minAgo * 60000, scope: 'All', cadetIds, reports, marks: {} }]);
+  app.saveStorage(); renderFeatures();
+}, { id, kind, title, minAgo, cadetIds, reports });
+
+test('roll call: one cadet at a time with big buttons, Undo and Skip; cadets who said they cannot come or are on leave are left out', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  const ids = ['cadet-1', 'cadet-2', 'cadet-3', 'cadet-4', 'cadet-5'];
+  await run(a, () => { app.state.leaves = [{ id: 'leave-x', cadetId: 'cadet-5', from: ymd(new Date()), to: ymd(new Date()), at: Date.now(), by: 'x' }]; });
+  await nowParade(a, { cadetIds: ids, reports: [{ id: 'rep-1', cadetId: 'cadet-4', kind: 'absent', reason: 'Exam', informedTo: 'cadet-10', at: 1, by: 'x' }] });
+  const order = await run(a, () => rollCallCadets(findParade('p-now')).filter(c => paradeStatus(findParade('p-now'), c.id) !== 'excused').map(c => c.id));
+  assert.equal(order.length, 3, 'leave and can\'t come are left out');
+
+  // Home leads with the parade on now, and Start roll call opens it
+  await run(a, () => switchCadetFlowPage('home'));
+  await a.waitForSelector('#myDay .md-hero button:has-text("Start roll call")');
+  await a.click('#myDay .md-hero button:has-text("Start roll call")');
+  assert.equal(await a.isVisible('#rollCallModal'), true);
+  const name = id => run(a, id => cadetById(id).name, id);
+  assert.equal(await a.textContent('#rcBody .rc-name'), await name(order[0]));
+  assert.match(await a.textContent('#rcBody .rc-ex'), /On leave or excused: 2/);
+  assert.match(await a.textContent('#rcBody .rc-count'), /0 \/ 3 marked/);
+
+  // Present moves on by itself; Late; Undo goes back to that cadet and clears the mark
+  await a.click('#rcBody .rc-p');
+  assert.equal(await a.textContent('#rcBody .rc-name'), await name(order[1]));
+  await a.click('#rcBody .rc-l');
+  assert.equal(await run(a, id => findParade('p-now').marks[id], order[1]), 'late');
+  await a.click('#rcBody button:has-text("Undo")');
+  assert.equal(await a.textContent('#rcBody .rc-name'), await name(order[1]));
+  assert.equal(await run(a, id => findParade('p-now').marks[id] || null, order[1]), null);
+  // Keyboard on a laptop: A marks absent
+  await a.keyboard.press('a');
+  assert.equal(await run(a, id => findParade('p-now').marks[id], order[1]), 'absent');
+  // Skip leaves the last one unmarked; the end screen offers to call them
+  await a.click('#rcBody button:has-text("Skip")');
+  assert.match(await a.textContent('#rcBody .rc-done'), /Called everyone on the list[\s\S]*Call the 1 not marked/);
+  await a.click('#rcBody button:has-text("Call the 1 not marked")');
+  assert.equal(await a.textContent('#rcBody .rc-name'), await name(order[2]));
+  await a.click('#rcBody .rc-p');
+  assert.match(await a.textContent('#rcBody .rc-done'), /Everyone is marked/);
+  assert.match(await a.textContent('#rcBody .rc-count'), /3 \/ 3 marked/);
+
+  // Closing writes one line in the activity log and saves for everyone
+  await a.click('#rcBody button:has-text("Done")');
+  assert.equal(await a.isVisible('#rollCallModal'), false);
+  await flush(a);
+  const saved = db.row.state.parades.find(p => p.id === 'p-now').marks;
+  assert.deepEqual(saved, { [order[0]]: 'present', [order[1]]: 'absent', [order[2]]: 'present' });
+  assert.ok(db.row.state.history.some(h => /Roll call at Drill .*marked 3 cadets/.test(h.text || h.details || JSON.stringify(h))), 'one history line');
+
+  // A cadet already marked by someone else is passed over
+  await run(a, () => { const p = findParade('p-now'); p.marks = {}; });
+  await run(a, () => openRollCall('p-now'));
+  await run(a, id => { findParade('p-now').marks[id] = 'present'; renderRollCall(); }, order[0]);
+  assert.equal(await a.textContent('#rcBody .rc-name'), await name(order[1]));
+  // Back closes it
+  await a.goBack();
+  await a.waitForFunction(() => document.getElementById('rollCallModal').classList.contains('hidden'));
+  noErrors(a);
+}));
+
+test('late, permitted counts as present; marking anything else takes the permission away', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await nowParade(a, { cadetIds: ['cadet-1', 'cadet-2'] });
+  await run(a, () => { switchCadetFlowPage('parades'); openParadeDetail('p-now'); setParadeMark('p-now', 'cadet-1', 'late'); });
+  const permit = '#paradeDetailView button[onclick*="toggleLatePermitted(\'p-now\', \'cadet-1\')"]';
+  await a.click(permit);
+  assert.equal(await a.getAttribute(permit, 'aria-pressed'), 'true');
+  let r = await run(a, () => ({ st: paradeStatus(findParade('p-now'), 'cadet-1'), k: paradeCounts(findParade('p-now')), mark: paradeMarkOf(findParade('p-now'), 'cadet-1') }));
+  assert.equal(r.st, 'present'); assert.equal(r.k.present, 1); assert.equal(r.k.late, 0); assert.equal(r.mark, 'latep');
+  // The register writes P; the profile says it
+  assert.equal(await run(a, () => { REG.from = ''; REG.to = ''; return registerData().rows.find(x => x.c.id === 'cadet-1').cells.find(Boolean); }), 'P');
+  await run(a, () => { openCadetProfile('cadet-1'); const d = new Date(findParade('p-now').reportAt); profileDay(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`); });
+  assert.match(await a.textContent('#profileModal'), /Attended \(late, permitted\)/);
+  await run(a, () => app.closeModal('profileModal'));
+  // Saved for everyone; a cadet sees it on their own card
+  await flush(a);
+  assert.ok(db.row.state.parades.find(p => p.id === 'p-now').permitted['cadet-1'].by);
+  // Marking absent drops it; marking late again starts without permission
+  await run(a, () => { setParadeMark('p-now', 'cadet-1', 'absent'); setParadeMark('p-now', 'cadet-1', 'late'); });
+  assert.equal(await run(a, () => paradeMarkOf(findParade('p-now'), 'cadet-1')), 'late');
+  // Copy attendance mentions it
+  await run(a, () => { toggleLatePermitted('p-now', 'cadet-1'); window.__copied = ''; app.copyToClipboard = t => { window.__copied = t; }; copyParadeAttendance('p-now'); });
+  assert.match(await run(a, () => window.__copied), /Present 1 \(1 late, permitted\)/);
+  noErrors(a);
+}));
+
+test('Firing parades: the type is called Firing; grouping, weapon and position per cadet; on the profile', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  // Older Shooting parades read as Firing (the key stays)
+  assert.equal(await run(a, () => normalizeParades([{ id: 'old', kind: 'shooting', title: 'Shooting', reportAt: 1 }])[0].title), 'Firing');
+  assert.equal(await run(a, () => { openParadeModal(); const t = document.querySelector('#paradeKinds [data-kind="shooting"]').textContent; app.closeModal('paradeModal'); return t; }), 'Firing');
+  await nowParade(a, { id: 'p-fire', kind: 'shooting', title: 'Firing', cadetIds: ['cadet-1', 'cadet-2', 'cadet-3'] });
+  await run(a, () => { setParadeMark('p-fire', 'cadet-3', 'absent'); switchCadetFlowPage('parades'); openParadeDetail('p-fire'); });
+  await a.waitForSelector('#firingCard');
+  assert.equal(await a.locator('#firingList input[data-fire]').count(), 2, 'absent cadets are left out');
+  // Weapon for the parade, default position, a grouping per cadet; Enter moves on
+  await a.fill('#firingCard input[list="firingWeapons"]', 'Air rifle');
+  await a.press('#firingCard input[list="firingWeapons"]', 'Tab');
+  await a.fill('#firingList input[data-fire="cadet-1"]', '3,5');
+  await a.press('#firingList input[data-fire="cadet-1"]', 'Enter');
+  assert.equal(await run(a, () => document.activeElement.dataset.fire), 'cadet-2');
+  await a.selectOption('#firingList select[data-fire-pos="cadet-2"]', 'kneeling');
+  await a.fill('#firingList input[data-fire="cadet-2"]', '6');
+  await a.press('#firingList input[data-fire="cadet-2"]', 'Enter');
+  // A wrong value is refused
+  await a.fill('#firingList input[data-fire="cadet-1"]', 'abc');
+  await a.press('#firingList input[data-fire="cadet-1"]', 'Enter');
+  assert.equal(await a.getAttribute('#firingList input[data-fire="cadet-1"]', 'aria-invalid'), 'true');
+  await flush(a);
+  const f = db.row.state.parades.find(p => p.id === 'p-fire').firing;
+  assert.equal(f.weapon, 'Air rifle');
+  assert.deepEqual([f.results['cadet-1'].cm, f.results['cadet-1'].position, f.results['cadet-2'].cm, f.results['cadet-2'].position], [3.5, 'lying', 6, 'kneeling']);
+  assert.match(await a.textContent('#firingSummary'), /2 recorded · best 3.5 cm/);
+  // The cadet's profile and their own view
+  await run(a, () => openCadetProfile('cadet-1'));
+  assert.match(await a.textContent('#profileFiring'), /best 3.5 cm[\s\S]*Air rifle · Lying/);
+  db.account('user-c', { cadetId: 'cadet-2' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => { switchCadetFlowPage('parades'); openParadeDetail('p-fire'); });
+  await c.waitForSelector('#firingCard');
+  assert.match(await c.textContent('#firingCard'), /Your firing[\s\S]*6 cm · Air rifle · Kneeling/);
+  assert.equal(await c.locator('#firingList').count(), 0, 'a cadet does not get the list');
+  noErrors(a, c);
 }));

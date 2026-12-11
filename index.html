@@ -229,6 +229,57 @@
     .net-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
     body.is-offline .net-pill { display: inline-flex; }
 
+    /* Roll call */
+    #rollCallModal { background: var(--navy); }
+    .rc-panel { max-width: 30rem; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: calc(.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); }
+    .rc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+    .rc-kicker { font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--brass-hi); }
+    .rc-title { font-size: 1.15rem; font-weight: 650; color: var(--ink); line-height: 1.25; }
+    .rc-x { padding: .45rem; margin: -.2rem -.4rem 0 0; border-radius: 10px; color: var(--muted); }
+    .rc-x:hover { color: var(--ink); }
+    .rc-coys { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .75rem; }
+    .rc-coys button { font-size: .75rem; padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .rc-coys button[aria-pressed="true"] { border-color: var(--brass); color: var(--ink); background: rgba(201,154,53,.12); }
+    .rc-count { display: flex; justify-content: space-between; gap: .5rem; margin: .9rem 0 .4rem; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .rc-count b { color: var(--ink); font-weight: 600; }
+    .rc-prog { height: 6px; border-radius: 6px; background: var(--raised); overflow: hidden; }
+    .rc-prog > i { display: block; height: 100%; background: var(--brass); border-radius: 6px; transition: width .3s var(--snap); }
+    .rc-card { margin-top: 1rem; padding: 1.4rem 1rem 1.2rem; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); animation: rcIn .22s var(--snap) both; }
+    .rc-card.rc-back { animation-name: rcBack; }
+    @keyframes rcIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+    @keyframes rcBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+    .rc-ini { width: 64px; height: 64px; margin: 0 auto .7rem; border-radius: 50%; display: grid; place-items: center; background: var(--olive); color: var(--ink); font-size: 1.3rem; font-weight: 650; letter-spacing: .02em; }
+    .rc-name { font-size: 1.35rem; font-weight: 650; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+    .rc-sub { margin-top: .25rem; font-size: .82rem; color: var(--muted); }
+    .rc-note { margin-top: .55rem; font-size: .78rem; color: #F0C57A; }
+    .rc-was { margin-top: .55rem; font-size: .78rem; color: var(--muted); }
+    .rc-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1rem; }
+    .rc-btn { padding: 1.4rem 0; border-radius: 16px; border: 1px solid transparent; font-size: 1.05rem; font-weight: 650; transition: transform .1s var(--snap), filter .15s; }
+    .rc-btn:hover { filter: brightness(1.08); }
+    .rc-btn:active { transform: scale(.95); }
+    .rc-p { background: #4B5320; border-color: #6B7535; color: #F2F4E4; }
+    .rc-l { background: #B8892B; border-color: #D4A646; color: #1C1A0C; }
+    .rc-a { background: #7A1F1A; border-color: #A8322A; color: #FCE9E6; }
+    .rc-btn kbd { display: block; margin-top: .15rem; font: inherit; font-size: .65rem; font-weight: 500; opacity: .65; }
+    @media (hover: none) { .rc-btn kbd { display: none; } }
+    .rc-row { display: flex; justify-content: space-between; gap: .5rem; margin-top: .75rem; }
+    .rc-row button { font-size: .85rem; padding: .55rem .95rem; border-radius: 12px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
+    .rc-row button:disabled { opacity: .4; }
+    .rc-next { margin-top: 1.1rem; }
+    .rc-next h4, .rc-done h4 { margin-bottom: .35rem; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .rc-next li { padding: .35rem 0; border-bottom: 1px solid var(--line); font-size: .85rem; color: #C9C6A8; }
+    .rc-ex { margin-top: 1.25rem; font-size: .8rem; color: var(--muted); }
+    .rc-ex summary { cursor: pointer; }
+    .rc-ex li { padding: .2rem 0; }
+    .rc-done { margin-top: 1rem; padding: 1.25rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); animation: rcIn .22s var(--snap) both; }
+    .rc-tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin: .75rem 0 1rem; text-align: center; }
+    .rc-tally div { padding: .55rem .2rem; border-radius: 12px; background: var(--navy); border: 1px solid var(--line); }
+    .rc-tally b { display: block; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .rc-tally span { font-size: .68rem; color: var(--muted); }
+    .rc-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .rc-acts button { font-size: .85rem; font-weight: 600; padding: .65rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
+    .rc-acts button.rc-main { background: var(--brass); border-color: var(--brass); color: #1C1A0C; }
+
     /* Phone: the More sheet (pages without a tab) rises from the bottom edge. */
     .more-panel { width: 100%; max-width: 34rem; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
       padding: .5rem .9rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -18px 40px -20px rgba(0,0,0,.7); }
@@ -669,7 +720,7 @@
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=8077c37233">
+  <link rel="stylesheet" href="cadetflow.css?v=fc375b9026">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
@@ -1619,6 +1670,17 @@
     <button type="button" data-page="uniform" onclick="switchCadetFlowPage('uniform')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.7-2 3-4 3s-3.5-1.3-4-3z"/></svg>Uniform</button>
     <button type="button" data-page="more" aria-haspopup="dialog" onclick="openMoreSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button>
   </nav>
+  <!-- Roll call: one cadet at a time, big buttons, moves on by itself -->
+  <div id="rollCallModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+    <div class="rc-panel">
+      <div class="rc-top">
+        <div class="min-w-0"><p class="rc-kicker">Roll call</p><h3 id="rcTitle" class="rc-title"></h3></div>
+        <button type="button" onclick="closeRollCall()" class="rc-x" aria-label="Close roll call"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="rcBody" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- Phone: pages that are not on the tab bar -->
   <div id="moreSheet" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-end justify-center" onclick="if (event.target === this) app.closeModal('moreSheet')">
     <div class="more-panel" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
@@ -2111,7 +2173,7 @@
         <div>
           <span class="block text-xs font-bold text-slate-300 mb-1">Type</span>
           <div id="paradeKinds" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Parade type">
-            <button type="button" data-kind="shooting" onclick="setParadeKind('shooting')" aria-pressed="false" class="af-chip text-xs justify-center">Shooting</button>
+            <button type="button" data-kind="shooting" onclick="setParadeKind('shooting')" aria-pressed="false" class="af-chip text-xs justify-center">Firing</button>
             <button type="button" data-kind="drill" onclick="setParadeKind('drill')" aria-pressed="false" class="af-chip text-xs justify-center">Drill</button>
             <button type="button" data-kind="classroom" onclick="setParadeKind('classroom')" aria-pressed="false" class="af-chip text-xs justify-center">Classroom</button>
             <button type="button" data-kind="custom" onclick="setParadeKind('custom')" aria-pressed="false" class="af-chip text-xs justify-center">Custom</button>
@@ -3242,6 +3304,7 @@
         if (typeof renderAvailabilityResults === 'function') renderAvailabilityResults();
         if (!document.getElementById('taskArchivePage')?.classList.contains('hidden')) renderTaskArchive();
         if (typeof renderFeatures === 'function') renderFeatures();
+        if (typeof renderRollCall === 'function') renderRollCall();
         const roster = document.getElementById('rosterModal');
         // Don't redraw the roster table while someone is typing in it.
         if (roster && !roster.classList.contains('hidden') && !roster.contains(document.activeElement)) this.renderModalRosterTable();
@@ -6765,7 +6828,7 @@
     const PARADE_CUTOFF_MIN = 30;
     const INFORM_RANKS = ['SUO', 'JUO', 'CSM', 'CQMS', 'SGT'];
     const PAR = { openId: null, coy: 'all', q: '', reportParadeId: null, editId: null, kind: null, more: false, showAttend: false, pastAll: false };
-    const PARADE_KINDS = [{ key: 'shooting', label: 'Shooting' }, { key: 'drill', label: 'Drill' }, { key: 'classroom', label: 'Classroom' }, { key: 'custom', label: 'Custom' }];
+    const PARADE_KINDS = [{ key: 'shooting', label: 'Firing' }, { key: 'drill', label: 'Drill' }, { key: 'classroom', label: 'Classroom' }, { key: 'custom', label: 'Custom' }];
     function normalizeParades(list) {
       if (!Array.isArray(list)) return [];
       const seen = new Set();
@@ -6773,12 +6836,32 @@
         const out = { ...pd, reportAt: Number(pd.reportAt), title: String(pd.title || '').trim() || 'Parade' };
         // Type: shooting, drill, classroom, or custom (own name). Older parades without one count as custom.
         if (!PARADE_KINDS.some(k => k.key === out.kind)) out.kind = 'custom';
+        if (out.kind === 'shooting' && out.title === 'Shooting') out.title = 'Firing'; // renamed on 2026-12-11 (the key stays)
         out.reports = (Array.isArray(pd.reports) ? pd.reports : []).filter(r => r && safeId(r.id) && r.cadetId);
         const marks = {};
         Object.entries(pd.marks && typeof pd.marks === 'object' ? pd.marks : {}).forEach(([k, v]) => { if (['present', 'late', 'absent'].includes(v)) marks[k] = v; });
         out.marks = marks;
+        if (pd.firing && typeof pd.firing === 'object') out.firing = cleanFiring(pd.firing); else delete out.firing;
+        // Late, permitted: { cadetId: { by, at } }, kept only while the cadet is still marked late.
+        const ok = {};
+        Object.entries(pd.permitted && typeof pd.permitted === 'object' ? pd.permitted : {}).forEach(([k, v]) => { if (marks[k] === 'late' && v) ok[k] = v; });
+        if (Object.keys(ok).length) out.permitted = ok; else delete out.permitted;
         return out;
       }).sort((a, b) => a.reportAt - b.reportAt);
+    }
+    // ---- Firing: at a firing parade (kind 'shooting'), each cadet's grouping in cm, the weapon (for the whole
+    // parade) and their position. pd.firing = { weapon, position (default), results: { cadetId: { cm, position, by, at } } }.
+    const FIRING_WEAPONS = ['.22 rifle', 'Air rifle', 'INSAS 5.56', 'SLR 7.62'];
+    const FIRING_POSITIONS = [['lying', 'Lying'], ['kneeling', 'Kneeling'], ['standing', 'Standing']];
+    const firingPosText = k => (FIRING_POSITIONS.find(x => x[0] === k) || [, ''])[1];
+    function cleanFiring(f) {
+      const pos = k => FIRING_POSITIONS.some(x => x[0] === k) ? k : 'lying';
+      const results = {};
+      Object.entries(f.results && typeof f.results === 'object' ? f.results : {}).forEach(([k, v]) => {
+        const cm = Number(v?.cm);
+        if (safeId(k) && Number.isFinite(cm) && cm > 0 && cm <= 100) results[k] = { ...v, cm: Math.round(cm * 10) / 10, position: pos(v.position) };
+      });
+      return { weapon: String(f.weapon || '').trim().slice(0, 40), position: pos(f.position), results };
     }
     function paradeList() { return (typeof app !== 'undefined' && app && app.state && Array.isArray(app.state.parades)) ? app.state.parades : []; }
     function findParade(id) { return paradeList().find(pd => pd.id === id) || null; }
@@ -6797,11 +6880,19 @@
     function paradeStatus(pd, cadetId) {
       const m = pd.marks?.[cadetId];
       const rep = paradeReportOf(pd, cadetId);
+      if (m === 'late' && pd.permitted?.[cadetId]) return 'present'; // late, permitted counts as present
       if (m === 'present' || m === 'late') return m;
       if (rep && rep.kind === 'absent') return 'excused';
       if (leaveOn(cadetId, pd.reportAt)) return 'excused'; // approved leave for that day
       return m || 'unmarked';
     }
+    /** The mark as shown: present | late | latep (late, permitted) | absent | null. */
+    function paradeMarkOf(pd, cadetId) {
+      const m = pd.marks?.[cadetId] || null;
+      return m === 'late' && pd.permitted?.[cadetId] ? 'latep' : m;
+    }
+    const MARK_TEXT = { present: 'Present', late: 'Late', latep: 'Late, permitted', absent: 'Absent' };
+    const MARK_TONE = { present: 'text-emerald-300', late: 'text-amber-300', latep: 'text-emerald-300', absent: 'text-rose-300' };
     function paradeCounts(pd, cadets = paradeCadets(pd)) {
       const n = { present: 0, late: 0, absent: 0, excused: 0, unmarked: 0, expected: 0 };
       cadets.forEach(c => { const st = paradeStatus(pd, c.id); n[st]++; if (st !== 'excused') n.expected++; });
@@ -6864,8 +6955,8 @@
         body = `<p class="text-sm text-slate-200"><b>You asked for leave</b> from ${esc(leaveRange({ from: askedLeave.fromDate, to: askedLeave.toDate }))}.</p>
           <p class="text-[11px] text-amber-300 mt-0.5">Waiting for a sergeant or above. They can excuse you for this parade or approve the whole leave.</p>`;
       } else if (pd.reportAt + 3 * 3600000 < Date.now()) {
-        const m = pd.marks?.[me.id];
-        body = `<p class="text-sm text-slate-300">Your attendance: <b class="${m === 'present' ? 'text-emerald-300' : m === 'late' ? 'text-sky-300' : m === 'absent' ? 'text-rose-300' : 'text-slate-400'}">${m ? m[0].toUpperCase() + m.slice(1) : rep?.kind === 'absent' ? "Couldn't come (informed)" : 'Not marked'}</b></p>`;
+        const m = paradeMarkOf(pd, me.id);
+        body = `<p class="text-sm text-slate-300">Your attendance: <b class="${MARK_TONE[m] || 'text-slate-400'}">${m ? MARK_TEXT[m] : rep?.kind === 'absent' ? "Couldn't come (informed)" : 'Not marked'}</b></p>`;
       } else if (rep) {
         body = `<p class="text-sm text-slate-200"><b>${kindText(rep.kind)}</b>: ${esc(rep.reason)}</p><p class="text-[11px] text-slate-500 mt-0.5">${rep.fromCadet ? `Approved by ${esc(rep.by || 'a senior')}` : `Recorded by ${esc(rep.by || 'a senior')}`}</p>`;
       } else if (req?.status === 'pending') {
@@ -7194,7 +7285,7 @@
         .sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name));
       const counted = shown.filter(c => paradeStatus(pd, c.id) !== 'excused');
       const excused = shown.filter(c => paradeStatus(pd, c.id) === 'excused');
-      const markBtn = (c, st, label, on) => `<button type="button" onclick="setParadeMark('${id}', '${esc(c.id)}', '${st}')" aria-pressed="${on}" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border ${on ? (st === 'present' ? 'bg-emerald-600 border-emerald-500 text-white' : st === 'late' ? 'bg-sky-600 border-sky-500 text-white' : 'bg-rose-600 border-rose-500 text-white') : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'}">${label}</button>`;
+      const markBtn = (c, st, label, on) => `<button type="button" onclick="setParadeMark('${id}', '${esc(c.id)}', '${st}')" aria-pressed="${on}" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border ${on ? (st === 'present' ? 'bg-emerald-600 border-emerald-500 text-white' : st === 'late' ? 'bg-amber-500 border-amber-400 text-slate-950' : 'bg-rose-600 border-rose-500 text-white') : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'}">${label}</button>`;
       const row = c => {
         const m = pd.marks?.[c.id], r = (app.can('requests') || c.id === app.myCadet()?.id) ? paradeReportOf(pd, c.id) : null;
         return `<li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5">
@@ -7207,7 +7298,8 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${markBtn(c, 'present', 'Present', m === 'present')}${markBtn(c, 'late', 'Late', m === 'late')}${markBtn(c, 'absent', 'Absent', m === 'absent')}
-            <span class="marks-viewer-only text-xs font-bold ${m === 'present' ? 'text-emerald-300' : m === 'late' ? 'text-sky-300' : m === 'absent' ? 'text-rose-300' : 'text-slate-500'}">${m ? m[0].toUpperCase() + m.slice(1) : 'Not marked'}</span>
+            ${m === 'late' ? `<button type="button" onclick="toggleLatePermitted('${id}', '${esc(c.id)}')" aria-pressed="${!!pd.permitted?.[c.id]}" title="Late with permission counts as present" class="attendance-only px-2.5 py-1.5 text-[11px] font-bold rounded-lg border ${pd.permitted?.[c.id] ? 'bg-emerald-900/50 border-emerald-500 text-emerald-200' : 'border-dashed border-slate-600 text-slate-400 hover:text-white'}">Permitted</button>` : ''}
+            <span class="marks-viewer-only text-xs font-bold ${MARK_TONE[paradeMarkOf(pd, c.id)] || 'text-slate-500'}">${m ? MARK_TEXT[paradeMarkOf(pd, c.id)] : 'Not marked'}</span>
           </div>
         </li>`;
       };
@@ -7227,10 +7319,13 @@
               <h3 class="font-extrabold text-white">Attendance</h3>
               <p class="text-xs text-slate-400 mt-0.5">${started ? 'Mark who came. Tap a status again to clear it.' : 'Mark this after the parade.'}${pd.markedBy ? ` Last marked by ${esc(pd.markedBy)}, ${esc(fmtWhen(pd.markedAt))}.` : ''}</p>
             </div>
-            <button type="button" onclick="copyParadeAttendance('${id}')" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy attendance</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openRollCall('${id}', PAR.coy === 'all' ? '' : PAR.coy)" class="attendance-only px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Roll call</button>
+              <button type="button" onclick="copyParadeAttendance('${id}')" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy attendance</button>
+            </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-            ${[['present', 'Present', 'text-emerald-300'], ['late', 'Late', 'text-sky-300'], ['absent', 'Absent', 'text-rose-300'], ['unmarked', 'Not marked', 'text-slate-300'], ['excused', "Can't come (informed)", 'text-amber-300']].map(([key, label, tone]) => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-2"><b class="block text-xl font-black ${tone} font-mono-num">${kc[key]}</b><span class="text-[11px] text-slate-500">${label}</span></div>`).join('')}
+            ${[['present', 'Present', 'text-emerald-300'], ['late', 'Late', 'text-amber-300'], ['absent', 'Absent', 'text-rose-300'], ['unmarked', 'Not marked', 'text-slate-300'], ['excused', "Can't come (informed)", 'text-amber-300']].map(([key, label, tone]) => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-2"><b class="block text-xl font-black ${tone} font-mono-num">${kc[key]}</b><span class="text-[11px] text-slate-500">${label}</span></div>`).join('')}
           </div>
           <div class="flex flex-wrap gap-1.5" role="group" aria-label="Company">${coyChip('all', 'All')}${companies.map(co => coyChip(co, co)).join('')}</div>
           <div class="flex flex-wrap items-center gap-2">
@@ -7244,7 +7339,8 @@
             <ul class="divide-y divide-slate-800/70">${excused.map(row).join('')}</ul>
           </div>` : ''}
         </div>`;
-      host.innerHTML = info + mineCard + paradeStripHtml(pd) + renderMinutesCard(pd) + (reports.length || canReports ? reportCard : '') + attendCard;
+      const shownForFiring = cadets.filter(inCoy).sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name));
+      host.innerHTML = info + mineCard + paradeStripHtml(pd) + renderMinutesCard(pd) + (reports.length || canReports ? reportCard : '') + attendCard + renderFiringCard(pd, shownForFiring);
     }
     /** Typing in the search shouldn't lose focus: redraw, then put the cursor back. */
     function renderParadeAttendanceOnly() {
@@ -7399,7 +7495,7 @@
       const err = document.getElementById('paradeModalError');
       const fail = m => { err.textContent = m; err.classList.remove('hidden'); };
       const kind = PAR.kind;
-      if (!PARADE_KINDS.some(k => k.key === kind)) { fail('Pick the type: Shooting, Drill, Classroom or Custom.'); return; }
+      if (!PARADE_KINDS.some(k => k.key === kind)) { fail('Pick the type: Firing, Drill, Classroom or Custom.'); return; }
       const title = kind === 'custom' ? document.getElementById('paradeTitle').value.trim() : PARADE_KINDS.find(k => k.key === kind).label;
       if (!title) { fail('Write a name for the custom parade.'); document.getElementById('paradeTitle').focus(); return; }
       const date = document.getElementById('paradeDate').value, time = document.getElementById('paradeTime').value;
@@ -7592,6 +7688,7 @@
       const pd = findParade(paradeId); if (!pd || !['present', 'late', 'absent'].includes(status)) return;
       if (!pd.marks) pd.marks = {};
       if (pd.marks[cadetId] === status) delete pd.marks[cadetId]; else pd.marks[cadetId] = status;
+      if (pd.marks[cadetId] !== 'late' && pd.permitted) delete pd.permitted[cadetId];
       pd.markedAt = Date.now(); pd.markedBy = app.authorName();
       app.saveStorage();
       paradeRedrawAfterMark();
@@ -7600,6 +7697,283 @@
         document.querySelector(`#paradePage button[aria-pressed="true"][onclick*="'${cadetId}', '${status}'"]`)?.classList.add('fx-stamp');
       }
     }
+    /** A late arrival with permission counts as present (tap again to take the permission back). */
+    function toggleLatePermitted(paradeId, cadetId) {
+      if (!app?.can?.('attendance')) return;
+      const pd = findParade(paradeId); if (!pd || pd.marks?.[cadetId] !== 'late') return;
+      const c = (app.state.cadets || []).find(x => x.id === cadetId);
+      if (!pd.permitted) pd.permitted = {};
+      const on = !pd.permitted[cadetId];
+      if (on) pd.permitted[cadetId] = { by: app.authorName(), at: Date.now() }; else delete pd.permitted[cadetId];
+      pd.markedAt = Date.now(); pd.markedBy = app.authorName();
+      app.logHistory('parade-attendance', null, `${on ? 'Permitted' : 'Took back permission for'} late arrival${c ? ` of ${c.rank || 'CDT'} ${c.name}` : ''} at ${pd.title} (${paradeDay(pd.reportAt)})`);
+      app.saveStorage();
+      renderParadeAttendanceKeepScroll();
+    }
+    // ---- Roll call: one cadet at a time with big Present / Late / Absent buttons that move on by themselves.
+    // Cadets who can't come (informed) or are on leave are left out. Only cadets not marked yet are called, so two
+    // seniors can call different companies at once; marks merge cadet by cadet. Undo puts the last mark back.
+    const RC = { paradeId: null, coy: 'all', queue: [], i: 0, undo: [], review: false, back: false, logged: 0, logTimer: null };
+    /** The parade a roll call is for right now: from an hour before reporting to 3 hours after. */
+    function rollCallParade() {
+      if (!app?.can?.('attendance')) return null;
+      const now = Date.now();
+      return paradeList().find(pd => pd.reportAt - 3600000 <= now && now <= pd.reportAt + 3 * 3600000) || null;
+    }
+    function rollCallCadets(pd) {
+      return paradeCadets(pd).filter(c => RC.coy === 'all' || c.company === RC.coy)
+        .sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name));
+    }
+    function rollCallBuild(review = false) {
+      const pd = findParade(RC.paradeId); if (!pd) return;
+      const counted = rollCallCadets(pd).filter(c => paradeStatus(pd, c.id) !== 'excused');
+      RC.review = review;
+      RC.queue = counted.filter(c => review || !pd.marks?.[c.id]).map(c => c.id);
+      RC.i = 0; RC.undo = []; RC.back = false;
+    }
+    function openRollCall(paradeId, coy) {
+      if (!app?.can?.('attendance')) { app?.showToast?.('Only sergeants and above, and POCs, can take the roll call.'); return; }
+      const pd = findParade(paradeId); if (!pd) return;
+      if (RC.paradeId !== paradeId) RC.coy = 'all';
+      if (coy) RC.coy = coy;
+      RC.paradeId = paradeId;
+      rollCallBuild();
+      document.getElementById('rollCallModal').classList.remove('hidden');
+      renderRollCall();
+    }
+    function closeRollCall() {
+      app.closeModal('rollCallModal');
+      rollCallLog();
+      if (isVisible('paradePage')) renderParadeAttendanceKeepScroll();
+    }
+    /** One line in the activity log per roll call, not one per cadet. */
+    function rollCallLog() {
+      clearTimeout(RC.logTimer); RC.logTimer = null;
+      const pd = findParade(RC.paradeId);
+      if (!pd || !RC.logged) return;
+      app.logHistory('parade-attendance', null, `Roll call at ${pd.title} (${paradeDay(pd.reportAt)}): marked ${RC.logged} cadet${RC.logged === 1 ? '' : 's'}`);
+      RC.logged = 0;
+      app.saveStorage();
+    }
+    function rollCallMark(status) {
+      const pd = findParade(RC.paradeId); if (!pd || !app.can('attendance') || !['present', 'late', 'absent'].includes(status)) return;
+      const cid = RC.queue[RC.i]; if (!cid) return;
+      if (!pd.marks) pd.marks = {};
+      RC.undo.push({ cid, i: RC.i, prev: pd.marks[cid] || null, prevOk: pd.permitted?.[cid] || null });
+      pd.marks[cid] = status;
+      if (status !== 'late' && pd.permitted) delete pd.permitted[cid];
+      pd.markedAt = Date.now(); pd.markedBy = app.authorName();
+      RC.logged++; clearTimeout(RC.logTimer); RC.logTimer = setTimeout(rollCallLog, 20000);
+      app.saveStorage();
+      try { navigator.vibrate?.(12); } catch (_) {}
+      RC.i++; RC.back = false;
+      renderRollCall();
+    }
+    function rollCallSkip() { if (RC.i < RC.queue.length) { RC.i++; RC.back = false; renderRollCall(); } }
+    function rollCallUndo() {
+      const u = RC.undo.pop(); if (!u) return;
+      const pd = findParade(RC.paradeId); if (!pd) return;
+      if (!pd.marks) pd.marks = {};
+      if (u.prev) pd.marks[u.cid] = u.prev; else delete pd.marks[u.cid];
+      if (u.prevOk) { if (!pd.permitted) pd.permitted = {}; pd.permitted[u.cid] = u.prevOk; }
+      pd.markedAt = Date.now(); pd.markedBy = app.authorName();
+      RC.logged = Math.max(0, RC.logged - 1);
+      app.saveStorage();
+      RC.i = u.i; RC.back = true;
+      renderRollCall();
+    }
+    function rollCallCoy(coy) { RC.coy = coy; rollCallBuild(); renderRollCall(); }
+    function renderRollCall() {
+      const modal = document.getElementById('rollCallModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      const host = document.getElementById('rcBody'), esc = escapeHtml;
+      const pd = findParade(RC.paradeId);
+      if (!pd) { host.innerHTML = '<p class="rc-sub">This parade was deleted.</p>'; return; }
+      document.getElementById('rcTitle').textContent = `${pd.title} · ${paradeDay(pd.reportAt)}, ${paradeClock(pd.reportAt)}`;
+      // Someone else marked the next cadet in the meantime: move past them.
+      if (!RC.review) while (RC.i < RC.queue.length && pd.marks?.[RC.queue[RC.i]]) RC.i++;
+      const all = paradeCadets(pd);
+      const coys = COMPANY_CHOICES.filter(co => all.some(c => c.company === co));
+      const list = rollCallCadets(pd);
+      const counted = list.filter(c => paradeStatus(pd, c.id) !== 'excused');
+      const excused = list.filter(c => paradeStatus(pd, c.id) === 'excused');
+      const marked = counted.filter(c => pd.marks?.[c.id]).length;
+      const byId = new Map(all.map(c => [c.id, c]));
+      const nameOf = c => `${c.rank || 'CDT'} ${c.name}`;
+      const coyChips = coys.length > 1 ? `<div class="rc-coys" role="group" aria-label="Company">${['all', ...coys].map(co => `<button type="button" onclick="rollCallCoy('${esc(co)}')" aria-pressed="${RC.coy === co}">${co === 'all' ? 'All' : esc(co)}</button>`).join('')}</div>` : '';
+      const head = `${coyChips}
+        <div class="rc-count"><span><b>${marked}</b> / ${counted.length} marked</span><span>${RC.i < RC.queue.length ? `${RC.i + 1} of ${RC.queue.length} to call` : ''}</span></div>
+        <div class="rc-prog" role="progressbar" aria-label="Marked" aria-valuemin="0" aria-valuemax="${counted.length}" aria-valuenow="${marked}"><i style="width:${counted.length ? Math.round(marked / counted.length * 100) : 0}%"></i></div>`;
+      const exHtml = excused.length ? `<details class="rc-ex"><summary>On leave or excused: ${excused.length}</summary><ul>${excused.map(c => `<li>${esc(nameOf(c))}${paradeReportOf(pd, c.id) ? ` · ${esc(paradeReportOf(pd, c.id).reason)}` : ' · on leave'}</li>`).join('')}</ul></details>` : '';
+      const undoBtn = `<button type="button" onclick="rollCallUndo()" ${RC.undo.length ? '' : 'disabled'}>Undo</button>`;
+      const cid = RC.queue[RC.i], c = cid && byId.get(cid);
+      if (!c) {
+        const k = paradeCounts(pd, list);
+        const left = counted.filter(x => !pd.marks?.[x.id]).length;
+        host.innerHTML = `${head}
+          <div class="rc-done">
+            <h4>${left ? 'Called everyone on the list' : 'Everyone is marked'}</h4>
+            <div class="rc-tally">
+              <div><b class="text-emerald-300">${k.present}</b><span>Present</span></div><div><b class="text-amber-300">${k.late}</b><span>Late</span></div>
+              <div><b class="text-rose-300">${k.absent}</b><span>Absent</span></div><div><b>${k.unmarked}</b><span>Not marked</span></div>
+            </div>
+            <div class="rc-acts">
+              ${left ? `<button type="button" class="rc-main" onclick="rollCallBuild(); renderRollCall()">Call the ${left} not marked</button>` : ''}
+              <button type="button" class="${left ? '' : 'rc-main'}" onclick="closeRollCall()">Done</button>
+              <button type="button" onclick="copyParadeAttendance('${esc(pd.id)}')">Copy attendance</button>
+              <button type="button" onclick="rollCallBuild(true); renderRollCall()">Go through everyone again</button>
+            </div>
+            <div class="rc-row" style="justify-content:flex-start">${undoBtn}</div>
+          </div>${exHtml}`;
+        return;
+      }
+      const ini = c.name.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      const r = paradeReportOf(pd, c.id), was = paradeMarkOf(pd, c.id);
+      const sub = [c.rank || 'CDT', c.company, YEARS.includes(c.year) ? `${c.year} year` : '', c.wing].filter(Boolean).map(esc).join(' · ');
+      const next = RC.queue.slice(RC.i + 1).map(id => byId.get(id)).filter(Boolean).filter(x => RC.review || !pd.marks?.[x.id]).slice(0, 3);
+      host.innerHTML = `${head}
+        <div class="rc-card${RC.back ? ' rc-back' : ''}">
+          <div class="rc-ini" aria-hidden="true">${esc(ini)}</div>
+          <p class="rc-name">${esc(c.name)}</p>
+          <p class="rc-sub">${sub}</p>
+          ${r && r.kind === 'late' ? `<p class="rc-note">Said they will be late: ${esc(r.reason)}</p>` : ''}
+          ${medicalTagHtml(c.id, pd)}
+          ${RC.review && was ? `<p class="rc-was">Marked: ${MARK_TEXT[was]}</p>` : ''}
+        </div>
+        <div class="rc-btns">
+          <button type="button" class="rc-btn rc-p" onclick="rollCallMark('present')">Present<kbd>P</kbd></button>
+          <button type="button" class="rc-btn rc-l" onclick="rollCallMark('late')">Late<kbd>L</kbd></button>
+          <button type="button" class="rc-btn rc-a" onclick="rollCallMark('absent')">Absent<kbd>A</kbd></button>
+        </div>
+        <div class="rc-row">${undoBtn}<button type="button" onclick="rollCallSkip()">Skip</button></div>
+        ${next.length ? `<div class="rc-next"><h4>Up next</h4><ul>${next.map(x => `<li>${esc(nameOf(x))}</li>`).join('')}</ul></div>` : ''}
+        ${exHtml}`;
+    }
+    // Laptop: P, L, A mark; Z or Backspace undoes; S or the right arrow skips.
+    document.addEventListener('keydown', e => {
+      const m = document.getElementById('rollCallModal');
+      if (!m || m.classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
+      const k = e.key.toLowerCase();
+      const act = { p: () => rollCallMark('present'), l: () => rollCallMark('late'), a: () => rollCallMark('absent'), z: rollCallUndo, backspace: rollCallUndo, s: rollCallSkip, arrowright: rollCallSkip }[k];
+      if (act) { e.preventDefault(); act(); }
+    });
+
+    function canRecordFiring() { return !!app?.can?.('attendance'); }
+    function firingOf(pd) {
+      if (!pd.firing) pd.firing = { weapon: FIRING_WEAPONS[0], position: 'lying', results: {} };
+      if (!pd.firing.results) pd.firing.results = {};
+      return pd.firing;
+    }
+    function setFiringWeapon(paradeId, value) {
+      const pd = findParade(paradeId); if (!pd || !canRecordFiring()) return;
+      firingOf(pd).weapon = String(value || '').trim().slice(0, 40);
+      app.saveStorage(); updateFiringSummary(pd);
+    }
+    function setFiringPosition(paradeId, value) {
+      const pd = findParade(paradeId); if (!pd || !canRecordFiring() || !FIRING_POSITIONS.some(x => x[0] === value)) return;
+      firingOf(pd).position = value;
+      app.saveStorage();
+      // Rows with no grouping yet follow the new default.
+      document.querySelectorAll('#firingList select[data-fire-pos]').forEach(sel => { if (!pd.firing.results[sel.dataset.firePos]) sel.value = value; });
+    }
+    /** Grouping typed for one cadet (empty clears it). Position comes from that row. */
+    function setFiringResult(paradeId, cadetId, text, position) {
+      const pd = findParade(paradeId); if (!pd || !canRecordFiring()) return;
+      const f = firingOf(pd), t = String(text ?? '').trim().replace(',', '.');
+      const input = document.querySelector(`#firingList input[data-fire="${cadetId}"]`);
+      if (!t) { delete f.results[cadetId]; input?.removeAttribute('aria-invalid'); app.saveStorage(); updateFiringSummary(pd); return; }
+      const cm = Number(t);
+      if (!Number.isFinite(cm) || cm <= 0 || cm > 100) { input?.setAttribute('aria-invalid', 'true'); app.showToast('Write the grouping in cm, for example 3.5.'); return; }
+      input?.removeAttribute('aria-invalid');
+      const pos = FIRING_POSITIONS.some(x => x[0] === position) ? position : f.position;
+      f.results[cadetId] = { cm: Math.round(cm * 10) / 10, position: pos, by: app.authorName(), at: Date.now() };
+      app.saveStorage(); updateFiringSummary(pd);
+    }
+    function setFiringRowPosition(paradeId, cadetId, position) {
+      const pd = findParade(paradeId); if (!pd || !canRecordFiring()) return;
+      const r = pd.firing?.results?.[cadetId];
+      if (r && FIRING_POSITIONS.some(x => x[0] === position)) { r.position = position; app.saveStorage(); }
+    }
+    /** Enter in a grouping box goes to the next cadet's. */
+    function firingNext(input) {
+      const all = [...document.querySelectorAll('#firingList input[data-fire]')];
+      const next = all[all.indexOf(input) + 1];
+      if (next) { next.focus(); next.select(); } else input.blur();
+    }
+    function firingSummaryText(pd) {
+      const res = Object.entries(pd.firing?.results || {});
+      if (!res.length) return 'No groupings recorded yet.';
+      const [bestId, best] = res.sort((a, b) => a[1].cm - b[1].cm)[0];
+      const c = cadetById(bestId);
+      return `${res.length} recorded · best ${best.cm} cm${c ? ` (${c.rank || 'CDT'} ${c.name})` : ''}${pd.firing.weapon ? ` · ${pd.firing.weapon}` : ''}`;
+    }
+    function updateFiringSummary(pd) { const el = document.getElementById('firingSummary'); if (el) el.textContent = firingSummaryText(pd); }
+    /** The Firing card on a firing parade: seniors who mark attendance record; a cadet sees their own result. */
+    function renderFiringCard(pd, cadets) {
+      if (pd.kind !== 'shooting') return '';
+      const esc = escapeHtml, id = esc(pd.id), f = pd.firing || { weapon: FIRING_WEAPONS[0], position: 'lying', results: {} };
+      const started = pd.reportAt - 3600000 <= Date.now();
+      if (!canRecordFiring()) {
+        const me = app.myCadet(), r = me && f.results?.[me.id];
+        return r ? `<div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5" id="firingCard">
+            <h3 class="font-extrabold text-white">Your firing</h3>
+            <p class="text-sm text-slate-300 mt-1">Grouping <b class="text-white font-mono-num">${esc(String(r.cm))} cm</b>${f.weapon ? ` · ${esc(f.weapon)}` : ''} · ${esc(firingPosText(r.position))}</p>
+          </div>` : '';
+      }
+      if (!started && !Object.keys(f.results || {}).length) return `<div class="bg-slate-900 rounded-2xl border border-slate-800 p-4" id="firingCard">
+          <p class="text-sm text-slate-300"><b class="text-white">Firing results</b> · recorded at the parade: grouping, weapon and position for each cadet</p></div>`;
+      const shown = cadets.filter(c => { const st = paradeStatus(pd, c.id); return st !== 'absent' && st !== 'excused'; });
+      const posSel = (attrs, val) => `<select ${attrs} class="px-2 py-2 bg-slate-950 border border-slate-700 text-white rounded-lg text-xs">${FIRING_POSITIONS.map(([k, label]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+      const row = c => {
+        const r = f.results?.[c.id], cid = esc(c.id);
+        return `<li class="flex items-center justify-between gap-2 px-3 py-2">
+          <span class="min-w-0 text-sm text-white truncate">${esc(c.rank || 'CDT')} ${esc(c.name)} <span class="text-[11px] text-slate-500">${esc(c.company || '')}</span></span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <label class="sr-only" for="fire-${cid}">Grouping for ${esc(c.name)}, cm</label>
+            <input id="fire-${cid}" data-fire="${cid}" type="text" inputmode="decimal" autocomplete="off" value="${r ? esc(String(r.cm)) : ''}" placeholder="cm"
+              onchange="setFiringResult('${id}', '${cid}', this.value, this.closest('li').querySelector('select').value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); firingNext(this); }"
+              class="w-16 px-2 py-2 bg-slate-950 border border-slate-700 text-white rounded-lg text-sm text-right font-mono-num focus:outline-none focus:border-amber-500 aria-[invalid=true]:border-rose-500">
+            ${posSel(`data-fire-pos="${cid}" aria-label="Position for ${esc(c.name)}" onchange="setFiringRowPosition('${id}', '${cid}', this.value)"`, r ? r.position : f.position)}
+          </span>
+        </li>`;
+      };
+      return `<div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" id="firingCard">
+          <div>
+            <h3 class="font-extrabold text-white">Firing results</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Grouping in cm for each cadet. Enter goes to the next cadet. Absent cadets are left out.</p>
+            <p id="firingSummary" class="text-xs text-emerald-300 mt-1">${esc(firingSummaryText(pd))}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="text-[11px] font-bold text-slate-400">Weapon
+              <input list="firingWeapons" value="${esc(f.weapon || '')}" onchange="setFiringWeapon('${id}', this.value)" maxlength="40" class="mt-1 block w-40 px-2 py-2 bg-slate-950 border border-slate-700 text-white rounded-lg text-xs">
+              <datalist id="firingWeapons">${FIRING_WEAPONS.map(w => `<option value="${esc(w)}"></option>`).join('')}</datalist>
+            </label>
+            <label class="text-[11px] font-bold text-slate-400">Position (default)
+              <span class="mt-1 block">${posSel(`onchange="setFiringPosition('${id}', this.value)"`, f.position)}</span>
+            </label>
+          </div>
+          <ul id="firingList" class="border border-slate-800 rounded-xl divide-y divide-slate-800">${shown.map(row).join('') || '<li class="p-4 text-center text-xs text-slate-500">No cadets here yet.</li>'}</ul>
+        </div>`;
+    }
+    /** Every firing result of one cadet, newest first. */
+    function firingResultsOf(cadetId) {
+      return paradeList().filter(pd => pd.firing?.results?.[cadetId]).map(pd => ({ pd, ...pd.firing.results[cadetId], weapon: pd.firing.weapon || '' })).sort((a, b) => b.pd.reportAt - a.pd.reportAt);
+    }
+    function cadetFiringHtml(c) {
+      const list = firingResultsOf(c.id); if (!list.length) return '';
+      const esc = escapeHtml, best = list.reduce((b, x) => x.cm < b.cm ? x : b, list[0]);
+      return `<section class="rounded-2xl border border-slate-800 bg-slate-950/50 p-4" id="profileFiring">
+        <h4 class="font-extrabold text-white">Firing <span class="text-sm text-slate-500 font-mono-num">best ${esc(String(best.cm))} cm</span></h4>
+        <ul class="mt-2 space-y-1">${list.slice(0, 8).map(x => `<li class="text-xs text-slate-300"><b class="text-white font-mono-num">${esc(String(x.cm))} cm</b> · ${esc(x.weapon || 'Weapon not set')} · ${esc(firingPosText(x.position))} <span class="text-slate-500">· ${esc(paradeDay(x.pd.reportAt))}</span></li>`).join('')}</ul>
+        ${list.length > 8 ? `<p class="text-[11px] text-slate-500 mt-1">${list.length - 8} older not shown.</p>` : ''}
+      </section>`;
+    }
+    function firingRecordHtml(cadetId) {
+      const list = firingResultsOf(cadetId); if (!list.length) return '';
+      const esc = escapeHtml;
+      return `<h2>Firing</h2><table><thead><tr><th>Date</th><th>Grouping</th><th>Weapon</th><th>Position</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(paradeDay(x.pd.reportAt))}</td><td>${esc(String(x.cm))} cm</td><td>${esc(x.weapon)}</td><td>${esc(firingPosText(x.position))}</td></tr>`).join('')}</tbody></table>`;
+    }
+
     /** Redraw after marking; if a search was used, clear it and put the cursor back in it. */
     function paradeRedrawAfterMark() {
       if (PAR.q.trim()) clearSearchForNext('paradeSearch', () => { PAR.q = ''; renderParadeAttendanceKeepScroll(); });
@@ -7638,7 +8012,8 @@
       const cadets = paradeCadets(pd).sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name));
       const k = paradeCounts(pd, cadets);
       const name = c => `${c.rank || 'CDT'} ${c.name}`;
-      let msg = `*Attendance – ${pd.title}*\n${paradeDay(pd.reportAt)}, ${paradeClock(pd.reportAt)}${pd.venue ? ' · ' + pd.venue : ''}\nPresent ${k.present} · Late ${k.late} · Absent ${k.absent}${k.unmarked ? ` · Not marked ${k.unmarked}` : ''}${k.excused ? ` · Informed can't come ${k.excused}` : ''}\n`;
+      const nOk = cadets.filter(c => paradeMarkOf(pd, c.id) === 'latep').length;
+      let msg = `*Attendance – ${pd.title}*\n${paradeDay(pd.reportAt)}, ${paradeClock(pd.reportAt)}${pd.venue ? ' · ' + pd.venue : ''}\nPresent ${k.present}${nOk ? ` (${nOk} late, permitted)` : ''} · Late ${k.late} · Absent ${k.absent}${k.unmarked ? ` · Not marked ${k.unmarked}` : ''}${k.excused ? ` · Informed can't come ${k.excused}` : ''}\n`;
       const section = (title, st, withReason) => {
         const list = cadets.filter(c => paradeStatus(pd, c.id) === st);
         if (!list.length) return;
@@ -7673,7 +8048,7 @@
       const c = (app?.state?.cadets || []).find(x => x.id === cadetId);
       if (!c) return [];
       return paradeList().filter(pd => paradeCadets(pd).some(x => x.id === cadetId))
-        .map(pd => ({ pd, st: profileParadeStatus(pd, cadetId), rep: paradeReportOf(pd, cadetId), mark: pd.marks?.[cadetId] || null }));
+        .map(pd => ({ pd, st: profileParadeStatus(pd, cadetId), rep: paradeReportOf(pd, cadetId), mark: paradeMarkOf(pd, cadetId) }));
     }
     function dayKey(ts) { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
     function openCadetProfile(id) {
@@ -7733,7 +8108,7 @@
         const key = `${PROF.year}-${PROF.month}-${d}`;
         const items = byDay.get(key);
         const st = items ? rankOrder.find(r => items.some(x => x.st === r)) : '';
-        const label = items ? items.map(x => `${x.pd.title}: ${({ attended: x.mark === 'late' ? 'attended (late)' : 'attended', missed: 'missed', excused: 'missed with reason', unmarked: 'not marked yet', upcoming: 'upcoming' })[x.st]}`).join('; ') : '';
+        const label = items ? items.map(x => `${x.pd.title}: ${({ attended: x.mark === 'late' ? 'attended (late)' : x.mark === 'latep' ? 'attended (late, permitted)' : 'attended', missed: 'missed', excused: 'missed with reason', unmarked: 'not marked yet', upcoming: 'upcoming' })[x.st]}`).join('; ') : '';
         cells += items
           ? `<button type="button" onclick="profileDay('${key}')" class="cal-day has ${st} ${key === todayKey ? 'today' : ''} ${PROF.day === key ? 'sel' : ''}" title="${esc(label)}" aria-label="${d}: ${esc(label)}">${d}</button>`
           : `<span class="cal-day ${key === todayKey ? 'today' : ''}">${d}</span>`;
@@ -7741,7 +8116,7 @@
       const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       const sel = PROF.day ? (byDay.get(PROF.day) || []) : [];
       const detailRow = x => {
-        const text = { attended: x.mark === 'late' ? 'Attended, late' : 'Attended', missed: 'Missed', excused: 'Missed with reason (not counted)', unmarked: 'Attendance not marked yet', upcoming: 'Upcoming' }[x.st];
+        const text = { attended: x.mark === 'late' ? 'Attended, late' : x.mark === 'latep' ? 'Attended (late, permitted)' : 'Attended', missed: 'Missed', excused: 'Missed with reason (not counted)', unmarked: 'Attendance not marked yet', upcoming: 'Upcoming' }[x.st];
         return `<li class="px-3 py-2">
           <button type="button" onclick="app.closeModal('profileModal'); switchCadetFlowPage('parades'); openParadeDetail('${esc(x.pd.id)}')" class="text-left text-sm font-semibold text-white hover:underline underline-offset-2">${esc(x.pd.title)}</button>
           <p class="text-[11px] text-slate-400">${esc(paradeDay(x.pd.reportAt))}, ${esc(paradeClock(x.pd.reportAt))}${x.pd.venue ? ' · ' + esc(x.pd.venue) : ''} · <span class="${x.st === 'attended' ? 'text-emerald-300' : x.st === 'missed' ? 'text-rose-300' : x.st === 'excused' ? 'text-amber-300' : 'text-slate-300'} font-semibold">${text}</span></p>
@@ -11666,6 +12041,10 @@
       };
       /** The next parade leads Home: wide, and marked when it is less than an hour away. */
       const heroCls = pd => `md-hero${pd.reportAt - Date.now() < 3600000 ? ' md-soon' : ''}`;
+      // Seniors who mark attendance: from an hour before a parade to 3 hours after, it leads with Start roll call.
+      const rcPd = rollCallParade();
+      const rcBtn = pd => rcPd && rcPd.id === pd.id ? `<button type="button" onclick="openRollCall('${esc(pd.id)}')">Start roll call</button>` : '';
+      let rcShown = false;
       if (me) {
         // Next parade I am expected at, and what I said about it.
         const next = paradeList().find(pd => pd.reportAt >= Date.now() && paradeCadets(pd).some(c => c.id === me.id));
@@ -11675,7 +12054,7 @@
           const kitLine = lv ? '' : [next.dress ? `Turnout: ${next.dress}` : '', next.kit ? `Bring: ${next.kit}` : ''].filter(Boolean).join(' · ');
           cards.push(card('Next parade', esc(next.title), `${esc(paradeDay(next.reportAt))}, ${esc(paradeClock(next.reportAt))}${next.venue ? ' · ' + esc(next.venue) : ''} · in <span data-until="${next.reportAt}">${esc(untilShort(next.reportAt - Date.now()))}</span>${line ? ' · ' + esc(line) : ''}${kitLine ? `<br>${esc(kitLine)}` : ''}`, {
             cls: heroCls(next), go: `switchCadetFlowPage('parades'); openParadeDetail('${id}')`,
-            actions: `<button type="button" onclick="switchCadetFlowPage('parades'); openParadeDetail('${id}')">Open</button>${canSay ? `<button type="button" onclick="openSelfReport('${id}', 'late')">I'll be late</button><button type="button" onclick="openSelfReport('${id}', 'absent')">I can't come</button>` : ''}`,
+            actions: `${(rcShown = !!rcBtn(next)) ? rcBtn(next) : ''}<button type="button" onclick="switchCadetFlowPage('parades'); openParadeDetail('${id}')">Open</button>${canSay ? `<button type="button" onclick="openSelfReport('${id}', 'late')">I'll be late</button><button type="button" onclick="openSelfReport('${id}', 'absent')">I can't come</button>` : ''}`,
           }));
         }
         // Attendance so far.
@@ -11701,8 +12080,13 @@
         if (next) {
           const id = esc(next.id), n = paradeCadets(next).length;
           cards.unshift(card('Next parade', esc(next.title), `${esc(paradeDay(next.reportAt))}, ${esc(paradeClock(next.reportAt))}${next.venue ? ' · ' + esc(next.venue) : ''} · in <span data-until="${next.reportAt}">${esc(untilShort(next.reportAt - Date.now()))}</span> · ${n} cadet${n === 1 ? '' : 's'} expected`,
-            { cls: heroCls(next), actions: `<button type="button" onclick="switchCadetFlowPage('parades'); openParadeDetail('${id}')">Open</button>` }));
+            { cls: heroCls(next), actions: `${(rcShown = !!rcBtn(next)) ? rcBtn(next) : ''}<button type="button" onclick="switchCadetFlowPage('parades'); openParadeDetail('${id}')">Open</button>` }));
         }
+      }
+      if (rcPd && !rcShown) {
+        const k = paradeCounts(rcPd), id = esc(rcPd.id);
+        cards.unshift(card(rcPd.reportAt <= Date.now() ? 'Parade on now' : 'Parade soon', esc(rcPd.title), `${esc(paradeClock(rcPd.reportAt))}${rcPd.venue ? ' · ' + esc(rcPd.venue) : ''} · ${k.present + k.late} of ${k.expected} marked present${k.unmarked ? ` · ${k.unmarked} not marked` : ''}`,
+          { cls: 'md-hero md-soon', actions: `${rcBtn(rcPd)}<button type="button" onclick="switchCadetFlowPage('parades'); openParadeDetail('${id}')">Open</button>` }));
       }
       // Questions on the notice board not answered yet.
       const open = activeNotices().filter(n => Array.isArray(n.options) && n.options.length >= 2 && ANS.data[n.id] && ANS.data[n.id].mine == null);
@@ -13330,12 +13714,13 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         <p class="rp-muted">${esc(RANK_TITLES[c.rank || 'CDT'] || c.rank || 'Cadet')} · Regimental no. ${esc(c.regNo || 'not added')} · ${esc(c.company)} · ${esc(yearLabel(c.year))} · ${esc(c.wing || '')}${c.poc ? ' · POC' : ''} · printed ${esc(day(Date.now()))}</p>
         <h2>Attendance</h2>
         <p>${t.counted ? `${pct}%: attended ${t.attended} of ${t.counted} counted parades` : 'No counted parades yet'}${t.excused ? `, ${t.excused} excused` : ''}.${t.counted && pct < 75 ? ` To reach 75%: ${esc(needFor75Text(t))}.` : ''}</p>
-        ${all.length ? `<table><thead><tr><th>Date</th><th>Parade</th><th>Status</th></tr></thead><tbody>${all.slice().reverse().slice(0, 80).map(x => `<tr><td>${esc(day(x.pd.reportAt))}</td><td>${esc(x.pd.title)}</td><td>${stText[x.st] || ''}${x.mark === 'late' ? ' (late)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${all.length ? `<table><thead><tr><th>Date</th><th>Parade</th><th>Status</th></tr></thead><tbody>${all.slice().reverse().slice(0, 80).map(x => `<tr><td>${esc(day(x.pd.reportAt))}</td><td>${esc(x.pd.title)}</td><td>${stText[x.st] || ''}${x.mark === 'late' ? ' (late)' : x.mark === 'latep' ? ' (late, permitted)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
         ${ranks.length ? `<h2>Rank history</h2><table><tbody>${ranks.map(x => `<tr><td>${esc(x.on || ymd(new Date(x.at)))}</td><td>${esc(x.from)} to ${esc(x.to)}</td><td>${x.order ? 'Order ' + esc(x.order) : ''}</td></tr>`).join('')}</tbody></table>` : ''}
         <h2>Camps and courses</h2>${camps.length ? `<table><tbody>${camps.map(k => `<tr><td>${esc(campTitle(k))}</td><td>${esc(campDates(k))}</td><td>${esc(k.place || '')}</td></tr>`).join('')}</tbody></table>` : '<p>None recorded.</p>'}
         <h2>Certificates</h2>${certs.length ? `<table><tbody>${certs.map(([k, v]) => `<tr><td>'${esc(k)}' certificate</td><td>Grade ${esc(v.grade || '')}</td><td>${esc(v.year || '')}</td></tr>`).join('')}</tbody></table>` : ''}${ready ? `<p>'${esc(cert)}' certificate: ${esc(certPlainText(ready))}</p>` : certs.length ? '' : '<p>None yet.</p>'}
         ${signups.length ? `<h2>Selected for</h2><ul>${signups.map(x => `<li>${esc(x.title)}</li>`).join('')}</ul>` : ''}
         ${serviceRecordHtml(c.id)}
+        ${firingRecordHtml(c.id)}
         <h2>Other</h2><table><tbody>
           <tr><td>Refreshments returning duty done</td><td>${mess} day${mess === 1 ? '' : 's'}</td></tr>
           <tr><td>Called for work</td><td>${availDuties().filter(d => (d.cadetIds || []).includes(c.id)).length} time(s)</td></tr>
@@ -13884,6 +14269,9 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       sheets.push(['Awards', [['Cadet', 'Award', 'Date', 'Added by'], ...awardList().map(x => [cadetLabel(x.cadetId), x.title || '', x.date || '', x.by || ''])]]);
       sheets.push(['Social service', [['Date', 'Activity', 'Kind', 'Place', 'Hours each', 'Cadets', 'Names', 'Photos'],
         ...serviceList().slice().reverse().map(x => [x.date || '', x.title || '', x.kind || '', x.place || '', Number(x.hours) || 0, (x.cadetIds || []).length, names(x.cadetIds), x.photos || ''])]]);
+      sheets.push(['Firing', [['Date', 'Parade', 'Cadet', 'Company', 'Grouping (cm)', 'Weapon', 'Position'],
+        ...paradeList().filter(pd => pd.firing && Object.keys(pd.firing.results || {}).length).flatMap(pd => Object.entries(pd.firing.results).map(([cid, r]) =>
+          [ymd(new Date(pd.reportAt)), pd.title, cadetLabel(cid), cadetById(cid)?.company || '', r.cm, pd.firing.weapon || '', firingPosText(r.position)]))]]);
       sheets.push(['Medical exemptions', [['Cadet', 'From', 'To', 'Excused from', 'Instruction', 'Added by'],
         ...medicalList().map(m => [cadetLabel(m.cadetId), m.from, m.to, (m.covers || []).join(', '), m.note || '', m.by || ''])]]);
       sheets.push(['Past cadets', [['Rank', 'Name', 'Company', 'Year', 'Regimental no.'],
@@ -13974,6 +14362,9 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       ] },
       { id: 'seniors', title: 'Requests, attendance and the register', who: 'Sergeants and above (attendance also POCs)', items: [
         ['Decide requests', 'Parades page, Requests box: late and absence requests, leave, and reasons for not doing refreshments returning duty, with filters. Approve or not. For leave you can excuse a cadet from one parade while the leave itself still waits. Requests still waiting near the cutoff are reminded to the company sergeant, then to the CSM.'],
+        ['Roll call', 'From an hour before a parade until 3 hours after, Home shows Start roll call (also the Roll call button on the parade\'s attendance). One cadet at a time: tap Present, Late or Absent and the next cadet comes up. Undo puts the last mark back; Skip leaves a cadet for later. Cadets who said they can\'t come or are on leave are left out. Pick a company to call only that company, so two seniors can call different companies at once. On a laptop, P, L and A work too.'],
+        ['Late, permitted', 'A cadet who came late with permission: mark them Late, then tap Permitted next to it. It counts as present (the register writes P). Marking them anything else takes the permission away.'],
+        ['Firing results', 'At a Firing parade the Firing results card lists the cadets who came. Set the weapon for the parade and the usual position, then type each cadet\'s grouping in cm (Enter goes to the next cadet) and change the position where it differs. Each cadet sees their own result, and their profile shows their best grouping.'],
         ['Mark attendance', 'Open the parade once it starts: P, L or A for each cadet. Copy attendance gives a text for WhatsApp. Write the minutes after the parade and tick the syllabus subjects it covered; the Learn page shows what has been covered and what not yet.'],
         ['Attendance register', 'Data menu, Attendance register: by company, year and dates, with Excel download and Print. Trends shows attendance by company over 12 weeks and cadets who are slipping.'],
         ['Who sees which request', 'A sergeant sees and decides the requests of cadets in their own company only. The CSM, CQMS, JUOs, SUOs and the administrator see all of them.'],
@@ -13984,7 +14375,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Certificates', 'The certificate card on the Cadet Roster page shows who is ready for B and C (attendance and camps).'],
       ] },
       { id: 'parade-power', title: 'Creating parades and camps', who: 'JUO, SUO and the administrator', items: [
-        ['New parade', 'Parades page, New parade: kind, date and reporting time, venue, turnout (required), what to bring, and who it is for (company, years or picked cadets). Repeat makes weekly copies. Cadets it is for are notified.'],
+        ['New parade', 'Parades page, New parade: kind (Firing, Drill, Classroom or your own name), date and reporting time, venue, turnout (required), what to bring, and who it is for (company, years or picked cadets). Repeat makes weekly copies. Cadets it is for are notified.'],
         ['Change or cancel', 'Changing the time or venue of an upcoming parade offers to tell its cadets. Deleting one offers to tell them it is cancelled first.'],
         ['Refreshments', 'Switch Refreshments on in the parade (JUO, SUO, CQMS, administrator): the cadets coming to it are asked to volunteer for refreshments returning duty.'],
         ['Holidays and exams', 'Parades page, Holidays and exams: mark holidays and exam weeks once. The parade dialog warns when you pick such a day, repeating parades skip them, and the calendar shows them.'],
@@ -14405,7 +14796,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         const r = baseProfile.apply(this, arguments);
         const modal = document.getElementById('profileModal'), c = cadetById(PROF.id);
         if (c && modal && !modal.classList.contains('hidden')) {
-          const html = cadetMedicalHtml(c) + cadetServiceHtml(c), bday = document.getElementById('profileBirthday');
+          const html = cadetMedicalHtml(c) + cadetFiringHtml(c) + cadetServiceHtml(c), bday = document.getElementById('profileBirthday');
           if (bday) bday.insertAdjacentHTML('beforebegin', html); else document.getElementById('profileBody').insertAdjacentHTML('beforeend', html);
         }
         return r;
