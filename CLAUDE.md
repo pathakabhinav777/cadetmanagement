@@ -96,7 +96,7 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 - Source in `supabase/functions/cadetflow-api/index.ts` plus `rules.mjs` (plain rules shared with the tests). The list of actions is at the top of `index.ts`.
 - Deployed with verify_jwt off: every action checks who is calling itself.
 - It works as the service role: VAPID keys and push devices, accounts (Supabase Auth admin), requests, settings, files, and changes to the shared JSON (`changeState`, the same optimistic check as the site).
-- It replaces `cadetflow-push`. On launch day that function is redeployed as the stub in `supabase/launch/cadetflow-push-retired.ts`.
+- It replaces `cadetflow-push`. On launch day that function was redeployed as the stub in `supabase/launch/cadetflow-push-retired.ts`; its old source is only at the tag `restore-before-signin`.
 
 ## Data (Supabase)
 - Table `cadetflow_state`, single row `id = 1`, column `state` (JSON): `{ cadets, events, history, duties, uniform, uniformPrices, parades, activeEventId }`. After launch only approved accounts can read it, and only the administrator and LCPL and above can save it (`cadetflow_my_access()`).
@@ -155,16 +155,12 @@ NCC cadet management website for Jessami, Kohima and Naushera companies. Everyth
 - Run the tests before every commit; add a test for each new feature or bug fix.
 - Commit with a clear message and push to `main` only after tests pass.
 
-## Test copy (before launch)
-- https://pathakabhinav777.github.io/cadetflow-test/ (repo `pathakabhinav777/cadetflow-test`, GitHub Pages), on its own Supabase project "CadetFlow Test" (`pgkwlxothkmlwoyibqof`, free plan). The real site and data are not touched by anything done there.
-- That project has the base tables, the migration, the launch lock-down, `cadetflow-api`, and a one-time copy of the live data (2026-11-07).
-- Test-only trigger `cadetflow_test_owner_admin`: the owner's email becomes administrator on registering, only while there is no administrator.
-- Rebuild after changes: `python3 tools/build_test_copy.py <folder>` (copies `cadetflow.css` and the icons too), then push that folder to the `cadetflow-test` repo. Redeploy `cadetflow-api` to the test project when the server changed, and apply new migrations there first.
-- Invite/reset links there need the test project's Site URL set in Supabase; "Set password" on the Accounts page works without it.
+## Test project
+- Supabase project "CadetFlow Test" (`pgkwlxothkmlwoyibqof`) is paused and stays paused: server changes go to live only, after the tests pass. Its GitHub Pages copy (`cadetflow-test`) no longer exists.
 
 ## Launched (2026-11-07) and the restore point
 The sign-in version is live on `main`. On live the lock-down was applied with `alter policy` (same rules as `supabase/launch/cadet_accounts_launch.sql`); unowned old push devices were left in place (they get no notifications).
-To go back to the old public site, follow `supabase/launch/rollback_to_public_site.sql`: git tag `restore-before-signin` (a23a44f, was c74f579 before the 2026-12-06 rewrite that removed Claude co-author lines; the old site and old `cadetflow-push`), table `cadetflow_restore_point` row 1 on live (data, accounts and access rules as they were), and a local copy of the data in `~/Documents/NCC/cadetflow-restore-point/` (never commit it).
+To go back to the old public site, follow `supabase/launch/rollback_to_public_site.sql`: git tag `restore-before-signin` (a23a44f, was c74f579 before the 2026-12-06 rewrite that removed Claude co-author lines; the old site and old `cadetflow-push`), table `cadetflow_restore_point` row 1 on live (data, accounts and access rules as they were), and a local copy of the data in `~/Documents/NCC/CadetFlow Safekeeping/restore-point/` (never commit it).
 
 ## Liveliness (2026-11-08)
 - Home: `#homeHello` greeting (`renderHello`), "online now" count from Realtime presence on channel `cadetflow-online` (`startPresence`, `LIVE`; each device sends only a random id kept in localStorage `cf-device`, never names), and a countdown that shows seconds in the last hour (`[data-until]`, `untilShort`). A 1-second ticker updates `[data-until]` and, every 30 s, `[data-ago]` times. `renderHomeNow` rewrites only when its HTML changed.

@@ -3,14 +3,14 @@
 --   * git tag restore-before-signin (commit a23a44f; was c74f579 before the 2026-12-06 history rewrite): the old index.html, sw.js and cadetflow-push
 --   * table public.cadetflow_restore_point, row id 1: the shared data, the 7 accounts and the 3 access
 --     rules exactly as they were (only the server and the dashboard can read it)
---   * a local copy of the shared data in ~/Documents/NCC/cadetflow-restore-point/ (never committed)
+--   * a local copy of the shared data in ~/Documents/NCC/CadetFlow Safekeeping/restore-point/ (never committed)
 --
 -- To go back:
 --   1. Site: on main, undo the launch commits without rewriting history, and push:
 --        git revert --no-edit restore-before-signin..HEAD   (or: git revert --no-commit restore-before-signin..HEAD && git commit)
 --      or, to be quick: git checkout restore-before-signin -- index.html sw.js manifest.webmanifest && commit && push
 --   2. Run this file on the live project (fyezdsvrlbbqrepbxcuj).
---   3. Redeploy cadetflow-push from supabase/functions/cadetflow-push/index.ts at the tag (verify_jwt off).
+--   3. Redeploy cadetflow-push from supabase/functions/cadetflow-push/index.ts as it is at that tag (git show restore-before-signin:supabase/functions/cadetflow-push/index.ts) (verify_jwt off).
 -- Accounts made after launch stay; the old site ignores them unless their role is admin or editor.
 
 -- Anyone can read the shared data again; administrators and editors can save it.

@@ -100,4 +100,4 @@ The repository is public.
 
 - The cadets' emails or regimental numbers. Use Import list on the Accounts page instead.
 - Passwords, Supabase keys, the service role key or VAPID keys.
-- The local restore copy in `~/Documents/NCC/cadetflow-restore-point/`.
+- The local restore copy in `~/Documents/NCC/CadetFlow Safekeeping/restore-point/`.
