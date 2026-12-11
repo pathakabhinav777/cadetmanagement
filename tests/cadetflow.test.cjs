@@ -1036,10 +1036,18 @@ test('phone gets a bottom tab bar and card rows; laptop keeps the top tabs and t
   await a.setViewportSize({ width: 390, height: 844 });
   assert.equal(await a.isVisible('#phoneNav'), true);
   assert.equal(await a.isVisible('#availabilityTab'), false, 'top tabs give way to the bottom bar');
-  assert.equal(await a.locator('#phoneNav [aria-current="page"]').textContent(), 'Availability');
-  await a.click('#phoneNav [data-page="directory"]');
+  // Five tabs: Home, Parades, Tasks, Uniform, More; pages without a tab light up More.
+  assert.deepEqual(await a.$$eval('#phoneNav button', bs => bs.map(b => b.textContent)), ['Home', 'Parades', 'Tasks', 'Uniform', 'More']);
+  assert.equal(await a.locator('#phoneNav [aria-current="page"]').textContent(), 'More');
+  await a.click('#phoneNav [data-page="more"]');
+  assert.equal(await a.isVisible('#moreSheet'), true);
+  assert.equal(await a.getAttribute('#moreSheet [data-more="availability"]', 'aria-current'), 'page');
+  await a.click('#moreSheet [data-more="directory"]');
+  assert.equal(await a.isVisible('#moreSheet'), false, 'the sheet closes on the way');
   assert.equal(await a.isVisible('#directoryPage'), true);
-  assert.equal(await a.locator('#phoneNav [aria-current="page"]').textContent(), 'Roster');
+  assert.equal(await a.locator('#phoneNav [aria-current="page"]').textContent(), 'More');
+  await a.click('#phoneNav [data-page="uniform"]');
+  assert.equal(await a.locator('#phoneNav [aria-current="page"]').textContent(), 'Uniform');
   await a.click('#phoneNav [data-page="home"]');
   assert.equal(await a.isVisible('#homePage'), true);
 
@@ -3336,11 +3344,13 @@ test('a lively Home: greeting, a countdown that ticks in the last hour, online c
     app.state.parades = [...(app.state.parades || []), { id: 'p-soon', title: 'Drill', date: new Date(at).toISOString().slice(0, 10), reportAt: at, time: '', expected: { mode: 'all' } }];
     app.saveStorage(); renderFeatures();
   });
-  const soon = await lcpl.$('#homeNow .hn-soon [data-until]');
+  // It leads Your day as the wide card, marked as soon
+  await lcpl.waitForSelector('#myDay .md-hero.md-soon [data-until]');
+  const soon = await lcpl.$('#myDay .md-hero.md-soon [data-until]');
   assert.ok(soon, 'the next parade is marked as soon');
   const t1 = await soon.textContent();
   assert.match(t1, /^\d+ min \d\d s$/);
-  await lcpl.waitForFunction(t => document.querySelector('#homeNow [data-until]')?.textContent !== t, t1, { timeout: 3000 });
+  await lcpl.waitForFunction(t => document.querySelector('#myDay .md-hero [data-until]')?.textContent !== t, t1, { timeout: 3000 });
 
   // Online now (presence): shown when the server reports devices
   await run(lcpl, () => { LIVE.count = 3; renderHomeNow(); });
