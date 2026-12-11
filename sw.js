@@ -5,7 +5,7 @@
 // - Supabase (data and sign-in) is never cached.
 // - Shows notifications pushed by the Supabase function cadetflow-api; tapping one opens the
 //   parade (?parade=id) or page (?page=uniform) it is about.
-const VERSION = 'cadetflow-v6';
+const VERSION = 'cadetflow-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png', './icons/badge-96.png', './icons/emblem.png', './cadetflow.css'];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -60,14 +60,18 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(d.title || 'CadetFlow', {
-    body: d.body || '',
-    icon: './icons/icon-192.png',
-    badge: './icons/badge-96.png',
-    tag: d.tag || 'cadetflow',
-    renotify: true,
-    data: { url: d.url || './' }
-  }));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'CadetFlow', {
+      body: d.body || '',
+      icon: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
+      tag: d.tag || 'cadetflow',
+      renotify: true,
+      data: { url: d.url || './' }
+    }),
+    // An open page updates the bell (the notification inbox) at once.
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => list.forEach(c => c.postMessage({ type: 'pushed' })))
+  ]));
 });
 
 self.addEventListener('notificationclick', event => {

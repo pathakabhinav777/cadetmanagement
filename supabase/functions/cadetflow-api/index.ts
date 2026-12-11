@@ -26,6 +26,8 @@
 //   payInfo                                -> { upi, payee, note, qrUrl }      where to pay CQMS
 //   myRegNo   { regNo }                    -> { ok }             own regimental number, once, if the roster has none
 //   seen      { items: ['notice:<id>' | 'parade:<id>'] } -> { ok }   this person has seen these
+//   inbox                                  -> { items: [{ id, title, body, url, at, read }], unread }   own notifications, last 30 days
+//   inboxRead { ids? }                     -> { ok }             mark own notifications read (all of them without ids)
 //   reportError { message, place, page }   -> { ok }             a problem the page ran into (System check)
 //   myBirthday { md: 'MM-DD' | '' }        -> { ok }             own birthday (no year), shown on Home on the day
 //   setTimetable { cadetId, free: ['MON1', ...], detail? } -> { ok }   POCs and the administrator
@@ -345,7 +347,23 @@ async function cqmsPeople(state: Obj) {
 async function adminPeople() { return (await approvedProfiles()).filter((p) => p.role === "admin").map((p) => p.user_id); }
 /** Send without failing the action that triggered it. */
 async function tell(userIds: string[], payload: Obj) {
+  await inboxAdd(userIds, payload);
   try { return await sendTo(await devicesOf(userIds), payload); } catch (e) { console.error("notify", e); return { sent: 0, failed: 0, removed: 0 }; }
+}
+/** The notification inbox (table cadetflow_inbox): one row per person per notification, kept 30 days, so a
+ *  notification swiped away, or sent while notifications were off on every device, can still be read. */
+const INBOX_DAYS = 30;
+async function inboxAdd(userIds: string[], payload: Obj) {
+  const people = [...new Set(userIds.filter((u) => typeof u === "string" && u))];
+  if (!people.length) return;
+  const at = new Date().toISOString();
+  const row = { title: String(payload.title || "CadetFlow").slice(0, 200), body: String(payload.body || "").slice(0, 600), url: String(payload.url || "").slice(0, 300), tag: String(payload.tag || "").slice(0, 120), created_at: at };
+  try {
+    for (let i = 0; i < people.length; i += 500) {
+      const { error } = await db.from("cadetflow_inbox").insert(people.slice(i, i + 500).map((user_id) => ({ id: crypto.randomUUID(), user_id, ...row })));
+      if (error) throw error;
+    }
+  } catch (e) { console.error("inbox", (e as Error)?.message || e); }
 }
 
 // ---- files ---------------------------------------------------------------------------------------
@@ -699,6 +717,9 @@ async function handle(req: Request, body: Obj): Promise<Response> {
         }
       }
     }
+    // The inbox keeps 30 days.
+    const { error: oldErr } = await db.from("cadetflow_inbox").delete().lt("created_at", new Date(now - INBOX_DAYS * 86400_000).toISOString());
+    if (oldErr) console.error("inbox cleanup", oldErr.message);
     // Kept for the administrator's System check: when the reminders last ran (the job runs every 10 minutes).
     const result = { parades, mess, calls, weekly, drops, overdue, notices, nudges, week, uniform };
     const { error: recErr } = await db.from("cadetflow_settings").upsert({ key: "remind", value: { at: new Date().toISOString(), ...result }, updated_at: new Date().toISOString() }, { onConflict: "key" });
@@ -964,6 +985,24 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     return json({ ok: true });
   }
 
+  if (action === "inbox") {
+    const a = await access(me, null);
+    const since = new Date(Date.now() - INBOX_DAYS * 86400_000).toISOString();
+    const { data, error } = await db.from("cadetflow_inbox").select("id, title, body, url, created_at, read_at").eq("user_id", a.me.id).gte("created_at", since).order("created_at", { ascending: false }).limit(100);
+    if (error) throw new Error("could not read the inbox: " + error.message);
+    const items = (data || []).map((r: Obj) => ({ id: r.id, title: r.title, body: r.body, url: r.url, at: Date.parse(r.created_at), read: !!r.read_at }));
+    return json({ items, unread: items.filter((x) => !x.read).length });
+  }
+  if (action === "inboxRead") {
+    const a = await access(me, null);
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x: string) => /^[A-Za-z0-9-]{1,64}$/.test(x)).slice(0, 200);
+    let q = db.from("cadetflow_inbox").update({ read_at: new Date().toISOString() }).eq("user_id", a.me.id).is("read_at", null);
+    if (ids.length) q = q.in("id", ids);
+    const { error } = await q;
+    if (error) throw new Error("could not mark them read: " + error.message);
+    return json({ ok: true });
+  }
+
   if (action === "seenBy") {
     const a = await access(me, "write");
     const item = String(body.item || "");
@@ -1049,7 +1088,9 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const people = (await approvedProfiles()).filter((p) => noticeFor(findCadet(a.state, p.cadet_id), n)).map((p) => p.user_id).filter((u) => u !== a.me.id);
     const subs = await devicesOf(people);
     const text = String(n.text || "");
-    const r = await sendTo(subs, { title: `Notice from ${String(n.by || nameOf(a))}`, body: text.length > 180 ? text.slice(0, 177) + "…" : text, tag: `notice-${id}`, url: "./?page=home" });
+    const payload = { title: `Notice from ${String(n.by || nameOf(a))}`, body: text.length > 180 ? text.slice(0, 177) + "…" : text, tag: `notice-${id}`, url: "./?page=home" };
+    await inboxAdd(people, payload);
+    const r = await sendTo(subs, payload);
     return json({ ...r, devices: subs.length, people: people.length });
   }
 
@@ -1075,7 +1116,9 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       people = paradeRecipients(await approvedProfiles(), cadetsOf(a.state), pd, a.state.leaves || []); // not those on leave
       subs = await devicesOf(people);
       const lines = [when(Number(pd.reportAt)), pd.venue ? String(pd.venue) : "", pd.dress ? `Turnout: ${String(pd.dress)}` : "", `For: ${audienceText(pd)}`].filter(Boolean);
-      r = await sendTo(subs, { title: `New parade: ${String(pd.title || "Parade")}`, body: lines.join(" · "), tag: `parade-${paradeId}`, url: `./?parade=${encodeURIComponent(paradeId)}` });
+      const payload = { title: `New parade: ${String(pd.title || "Parade")}`, body: lines.join(" · "), tag: `parade-${paradeId}`, url: `./?parade=${encodeURIComponent(paradeId)}` };
+      r = await sendTo(subs, payload);
+      await inboxAdd(people, payload);
     } catch (e) {
       if (body.again !== true) await db.from("cadetflow_push_sent").delete().eq("parade_id", paradeId);
       throw e;
@@ -1113,6 +1156,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       people = paradeRecipients(await approvedProfiles(), cadetsOf(a.state), pd, a.state.leaves || []).filter((u) => u !== a.me.id);
       subs = await devicesOf(people);
       r = await sendTo(subs, payload);
+      await inboxAdd(people, payload);
     } catch (e) {
       await db.from("cadetflow_push_sent").delete().eq("parade_id", key);
       throw e;
@@ -1201,6 +1245,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const { error: claimErr } = await db.from("cadetflow_push_sent").insert({ parade_id: key, sent_by: a.me.id });
     if (claimErr?.code === "23505") return json({ alreadySent: true, sent: 0, devices: 0, people: 0 });
     if (claimErr) throw new Error("could not record the send: " + claimErr.message);
+    await inboxAdd(people, payload);
     const subs = await devicesOf(people);
     const r = await sendTo(subs, payload);
     return json({ ...r, devices: subs.length, people: people.length });
@@ -1480,7 +1525,9 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const people = (await approvedProfiles()).filter((p) => p.user_id !== a.me.id && (!p.cadet_id || volunteerFor(findCadet(a.state, p.cadet_id), ev))).map((p) => p.user_id);
     const seats = Math.max(1, Number(ev.volunteer.seats) || 1);
     const subs = await devicesOf(people);
-    const r = await sendTo(subs, { title: `Volunteers wanted: ${String(ev.title || "")}`.slice(0, 120), body: `${seats} place${seats === 1 ? "" : "s"}${ev.deadline ? ` · by ${when(Number(ev.deadline))}` : ""}. Volunteer on the notice board on Home.`, tag: `task-${id}`, url: "./?page=home" });
+    const payload = { title: `Volunteers wanted: ${String(ev.title || "")}`.slice(0, 120), body: `${seats} place${seats === 1 ? "" : "s"}${ev.deadline ? ` · by ${when(Number(ev.deadline))}` : ""}. Volunteer on the notice board on Home.`, tag: `task-${id}`, url: "./?page=home" };
+    await inboxAdd(people, payload);
+    const r = await sendTo(subs, payload);
     return json({ ...r, devices: subs.length, people: people.length });
   }
 

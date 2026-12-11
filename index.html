@@ -229,6 +229,18 @@
     .net-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
     body.is-offline .net-pill { display: inline-flex; }
 
+    /* Notification inbox */
+    .inbox-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brass); color: #1C1A0C; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+    .inbox-panel { width: min(100%, 26rem); max-height: 100%; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); min-height: 100%; animation: inboxIn .25s var(--snap) both; }
+    @keyframes inboxIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+    .inbox-item { display: block; width: 100%; text-align: left; padding: .75rem 1rem; border-top: 1px solid var(--line); }
+    .inbox-item:hover, .inbox-item:focus-visible { background: var(--raised); }
+    .inbox-item b { display: block; font-size: .88rem; font-weight: 600; color: var(--ink); }
+    .inbox-item p { font-size: .8rem; color: #C9C6A8; margin-top: .15rem; overflow-wrap: anywhere; }
+    .inbox-item small { display: block; font-size: .7rem; color: var(--muted); margin-top: .3rem; }
+    .inbox-item.unread b::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-right: .45rem; vertical-align: middle; }
+    @media (max-width: 640px) { .inbox-panel { width: 100%; border-left: 0; } }
+
     /* Roll call */
     #rollCallModal { background: var(--navy); }
     .rc-panel { max-width: 30rem; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: calc(.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); }
@@ -759,6 +771,10 @@
       <div class="flex items-center gap-2">
         <button type="button" id="quickFindBtn" onclick="openQuickFind()" class="signed-only px-2.5 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5" title="Find (Ctrl+K)" aria-label="Find a cadet, parade, task or page">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hidden md:inline">Find</span>
+        </button>
+        <button type="button" id="inboxBtn" onclick="openInbox()" class="signed-only relative px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center" title="Notifications" aria-label="Notifications">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 003.4 0"/></svg>
+          <span id="inboxBadge" class="inbox-badge hidden" aria-hidden="true"></span>
         </button>
         <span id="netStatus" class="net-pill" role="status" title="Changes are kept on this device and sync when the connection is back.">Offline</span>
         <div id="accountMenu" class="relative">
@@ -1670,6 +1686,17 @@
     <button type="button" data-page="uniform" onclick="switchCadetFlowPage('uniform')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.7-2 3-4 3s-3.5-1.3-4-3z"/></svg>Uniform</button>
     <button type="button" data-page="more" aria-haspopup="dialog" onclick="openMoreSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button>
   </nav>
+  <!-- Notification inbox: the last 30 days -->
+  <div id="inboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-start justify-end" onclick="if (event.target === this) app.closeModal('inboxModal')">
+    <div class="inbox-panel" role="dialog" aria-modal="true" aria-labelledby="inboxTitle">
+      <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+        <h3 id="inboxTitle" class="text-base font-bold text-white">Notifications</h3>
+        <button type="button" onclick="app.closeModal('inboxModal')" class="text-slate-400 hover:text-white p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="inboxBody" class="pb-3"></div>
+    </div>
+  </div>
+
   <!-- Roll call: one cadet at a time, big buttons, moves on by itself -->
   <div id="rollCallModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
     <div class="rc-panel">
@@ -9636,7 +9663,7 @@
     function renderFeatures() {
       if (!cfState()) return;
       if (app.remoteReady && app.isApproved?.() && !renderFeatures.nudged) { renderFeatures.nudged = true; nudgeReminders(); }
-      if (app.remoteReady && app.isApproved?.()) startPresence();
+      if (app.remoteReady && app.isApproved?.()) { startPresence(); if (!INBOX.at) loadInbox(); }
       renderNotices(); renderHomeNow();
       if (isVisible('directoryPage')) { renderCamps(); renderServiceCard(); renderAlumni(); }
       if (isVisible('paradePage')) renderMessCard();
@@ -10908,6 +10935,62 @@
       if (['parades', 'uniform', 'accounts', 'availability', 'directory', 'roster', 'learn', 'help', 'home'].includes(page)) switchCadetFlowPage(page);
       if (parade) openParadeFromNotification(parade);
     }
+
+    // ---- Notification inbox: the bell in the header lists the notifications of the last 30 days (server inbox,
+    // table cadetflow_inbox). Opening it marks them read; the ones new at that moment keep a dot until it closes.
+    const INBOX = { items: [], unread: 0, loaded: false, loading: false, at: 0, error: '' };
+    async function loadInbox(force = false) {
+      if (typeof app === 'undefined' || !app?.isApproved?.() || INBOX.loading) return;
+      if (!force && Date.now() - INBOX.at < 60000) return;
+      INBOX.loading = true;
+      try {
+        const r = await api('inbox');
+        INBOX.items = Array.isArray(r.items) ? r.items : []; INBOX.unread = Number(r.unread) || 0; INBOX.loaded = true; INBOX.error = '';
+      } catch (e) { INBOX.error = e.message || 'Could not load the notifications.'; }
+      finally { INBOX.loading = false; INBOX.at = Date.now(); }
+      renderInboxBadge();
+      if (isVisible('inboxModal')) renderInbox();
+    }
+    function renderInboxBadge() {
+      const b = document.getElementById('inboxBadge'), btn = document.getElementById('inboxBtn');
+      if (!b || !btn) return;
+      const n = INBOX.unread;
+      b.textContent = n > 99 ? '99+' : String(n);
+      b.classList.toggle('hidden', !n);
+      btn.setAttribute('aria-label', n ? `Notifications, ${n} new` : 'Notifications');
+    }
+    async function openInbox() {
+      document.getElementById('inboxModal').classList.remove('hidden');
+      renderInbox();
+      await loadInbox(true);
+      const fresh = INBOX.items.filter(x => !x.read).map(x => x.id);
+      if (!fresh.length) return;
+      INBOX.unread = 0; renderInboxBadge();
+      try { await api('inboxRead', {}); INBOX.items.forEach(x => { x.seenNow = fresh.includes(x.id) || x.seenNow; x.read = true; }); } catch (_) {}
+    }
+    function renderInbox() {
+      const host = document.getElementById('inboxBody'); if (!host) return;
+      const esc = escapeHtml;
+      if (!INBOX.loaded) { host.innerHTML = `<p class="px-4 py-6 text-sm text-slate-400">${INBOX.error ? esc(INBOX.error) : 'Loading…'}</p>`; return; }
+      if (!INBOX.items.length) { host.innerHTML = '<p class="px-4 py-6 text-sm text-slate-400">No notifications in the last 30 days.</p>'; return; }
+      host.innerHTML = `<ul>${INBOX.items.map(x => `<li><button type="button" class="inbox-item${!x.read || x.seenNow ? ' unread' : ''}" onclick="openInboxItem('${esc(x.id)}')">
+          <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}<small data-ago="${Number(x.at)}">${esc(ago(Number(x.at)))}</small></button></li>`).join('')}</ul>
+        <p class="px-4 pt-3 text-[11px] text-slate-500">Kept for 30 days.</p>`;
+    }
+    /** Open what a notification was about (the same links the notifications themselves open). */
+    function openInboxItem(id) {
+      const x = INBOX.items.find(i => i.id === id); if (!x) return;
+      app.closeModal('inboxModal');
+      let params;
+      try { params = new URL(x.url || './', location.href).searchParams; } catch (_) { return; }
+      PENDING_OPEN.parade = params.get('parade'); PENDING_OPEN.page = params.get('page');
+      if (!PENDING_OPEN.parade && !PENDING_OPEN.page) PENDING_OPEN.page = 'home';
+      openRequestedPage();
+      window.scrollTo({ top: 0 });
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadInbox(); });
+    navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.type === 'pushed') loadInbox(true); });
+    setInterval(() => { if (document.visibilityState === 'visible') loadInbox(); }, 3 * 60000);
 
     /** Make a picture smaller before sending it (photos from phones are often several MB). */
     function shrinkImage(file, { max = 1600, type = 'image/jpeg', quality = 0.82 } = {}) {
@@ -14313,6 +14396,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Turn on notifications', 'Use the Parade notifications box on Home or on the Parades page. Everything meant for you then comes to that device: your parades (by company, year and wing), reminders 2 hours before, notices for you, sign-ups and volunteer tasks open to you, refreshments returning duty, your requests and decisions, and Your week on Sunday evening. There are no kinds to turn off. On iPhone, add the app to the Home Screen first and turn notifications on from there.'],
         ['Add your regimental number', 'If the roster has no regimental number for you, open My profile from the account menu and use Add mine. You can add it once. To change it later, ask the administrator.'],
         ['Forgot or change password', 'Signed in: account menu, Change password. Forgot it: tap Forgot password on the sign-in page. The administrator is told and sends you a link to set a new one.'],
+        ['Missed a notification?', 'The bell in the header lists every notification sent to you in the last 30 days, also the ones you swiped away or got while notifications were off. The number shows how many are new; tap one to open what it is about.'],
         ['Find anything', 'Use Find in the header, or press Ctrl+K (Cmd+K on a Mac). It finds cadets, parades, tasks, camps and pages. On a phone, pull down at the top of a page to refresh.'],
       ] },
       { id: 'parades', title: 'Parades and attendance', who: 'Everyone', items: [

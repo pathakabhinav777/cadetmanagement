@@ -5101,3 +5101,39 @@ test('Firing parades: the type is called Firing; grouping, weapon and position p
   assert.equal(await c.locator('#firingList').count(), 0, 'a cadet does not get the list');
   noErrors(a, c);
 }));
+
+test('notification inbox: every notification is kept for its people for 30 days; the bell shows how many are new', () => withBrowser(async browser => {
+  const db = makeDb();
+  db.account('user-c', { cadetId: 'cadet-2' });
+  const a = await openAs(browser, db, 'user-a');
+  const c = await openAs(browser, db, 'user-c');
+  assert.equal(await c.isVisible('#inboxBtn'), true);
+  assert.equal(await c.isVisible('#inboxBadge'), false);
+  // A new parade is announced: the cadet it is for gets it in the inbox (also with no device for notifications)
+  const pid = await makeParade(a, 30, 'Range day');
+  const rows = () => db.tables.cadetflow_inbox.filter(r => r.user_id === 'user-c');
+  for (let i = 0; i < 30 && !rows().length; i++) await new Promise(r => setTimeout(r, 100));
+  assert.equal(rows().length, 1);
+  assert.match(rows()[0].title, /New parade: Range day/);
+  // The bell counts it; opening shows it and marks it read
+  await run(c, () => loadInbox(true));
+  assert.equal(await c.textContent('#inboxBadge'), '1');
+  assert.equal(await c.getAttribute('#inboxBtn', 'aria-label'), 'Notifications, 1 new');
+  await c.click('#inboxBtn');
+  await c.waitForSelector('#inboxBody .inbox-item.unread');
+  assert.match(await c.textContent('#inboxBody'), /New parade: Range day/);
+  await c.waitForFunction(() => document.getElementById('inboxBadge').classList.contains('hidden'));
+  assert.ok(rows()[0].read_at, 'read on the server');
+  // Tapping it opens the parade
+  await c.click('#inboxBody .inbox-item');
+  assert.equal(await c.isVisible('#inboxModal'), false);
+  await c.waitForFunction(id => PAR.openId === id, pid);
+  // Someone else's inbox is not readable, and rows older than 30 days go with the reminders job
+  const theirs = await db.api('user-v', 'inbox', {});
+  assert.ok(theirs.items.every(x => x.title && !rows().some(r => r.id === x.id)), 'only their own rows');
+  db.tables.cadetflow_inbox.push({ id: 'old-1', user_id: 'user-c', title: 'Old', body: '', url: '', tag: '', created_at: new Date(Date.now() - 31 * 86400000).toISOString(), read_at: null });
+  await db.api(null, 'remind', {});
+  assert.equal(db.tables.cadetflow_inbox.some(r => r.id === 'old-1'), false);
+  assert.equal(rows().length, 1);
+  noErrors(a, c);
+}));
