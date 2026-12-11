@@ -10092,6 +10092,30 @@
       const f = s => fromYmd(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       return c.end && c.end !== c.start ? `${f(c.start)} to ${f(c.end)}` : f(c.start);
     }
+    /** Camp nominal roll: the picked cadets as the battalion asks for them (S No, regimental number, rank, name,
+     *  company, year, wing), company by company. For JUOs, SUOs, sergeants and above, and the administrator. */
+    function canNominalRoll() { return !!(app?.can?.('parade') || app?.can?.('requests')); }
+    function nominalRollRows(camp) {
+      const RANK_ORDER = ['SUO', 'JUO', 'CSM', 'CQMS', 'SGT', 'CPL', 'LCPL', 'CDT'];
+      const cadets = (camp.cadetIds || []).map(id => cadetById(id)).filter(Boolean)
+        .sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || RANK_ORDER.indexOf(a.rank || 'CDT') - RANK_ORDER.indexOf(b.rank || 'CDT') || a.name.localeCompare(b.name));
+      return [
+        [`Nominal roll: ${campTitle(camp)}`],
+        [[campDates(camp), camp.place || ''].filter(Boolean).join(' · ')],
+        [],
+        ['S No', 'Regimental No', 'Rank', 'Name', 'Company', 'Year', 'Wing'],
+        ...cadets.map((c, i) => [i + 1, c.regNo || '', c.rank || 'CDT', c.name, c.company || '', YEARS.includes(c.year) ? `${c.year} year` : '', c.wing || '']),
+      ];
+    }
+    async function downloadNominalRoll(id) {
+      if (!canNominalRoll()) return;
+      const camp = (app.state.camps || []).find(x => x.id === id); if (!camp) return;
+      if (!(camp.cadetIds || []).length) { app.showToast('No cadets picked for this camp yet.'); return; }
+      const rows = nominalRollRows(camp);
+      const missing = rows.slice(4).filter(r => !r[1]).length;
+      const name = `nominal-roll-${campTitle(camp)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      await saveRowsAsExcel(rows, name, 'Nominal roll', [6, 16, 7, 28, 12, 9, 6], 'Nominal roll saved.', missing ? `${missing} cadet${missing === 1 ? ' has' : 's have'} no regimental number on the roster.` : '');
+    }
     function campTitle(c) { return c.kind === 'Other' ? (c.name || 'Camp') : `${c.kind}${c.name ? ' · ' + c.name : ''}`; }
     function renderCamps() {
       const host = document.getElementById('campsCard'); if (!host || !cfState()) return;
@@ -10114,6 +10138,7 @@
             ${open ? `<div class="px-3 pb-3 space-y-2 fx-enter">
               <div class="flex flex-wrap gap-1.5">${(c.cadetIds || []).map(id => `<button type="button" onclick="openCadetProfile('${esc(id)}')" class="af-chip text-[11px]">${esc(cadetLabel(id))}</button>`).join('') || '<span class="text-xs text-slate-500">No cadets added.</span>'}</div>
               ${photoLinkHtml(c.photos, 'Photos of this camp')}
+              ${canNominalRoll() && (c.cadetIds || []).length ? `<button type="button" onclick="downloadNominalRoll('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Nominal roll (Excel)</button>` : ''}
               ${edit ? `<div class="flex gap-2"><button type="button" onclick="openCampModal('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Edit</button>
                 <button type="button" onclick="deleteCamp('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-rose-900/60 text-rose-300 rounded-lg">Delete</button></div>` : ''}
             </div>` : ''}
@@ -12299,14 +12324,17 @@
     }
     async function downloadRegisterExcel() {
       const data = registerRowsForFile();
-      const name = `attendance-register-${REG.from}-to-${REG.to}`;
+      await saveRowsAsExcel(data, `attendance-register-${REG.from}-to-${REG.to}`, 'Register', data[0].map((h, i) => (i < 5 ? 18 : i >= data[0].length - 3 ? 9 : 12)), 'Register saved as Excel.');
+    }
+    /** One sheet as .xlsx (SheetJS from cdnjs); a CSV, which opens in Excel too, when it cannot load. */
+    async function saveRowsAsExcel(data, name, sheet, widths, done, note = '') {
       try {
         await loadExcelReader();
         const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = data[0].map((h, i) => ({ wch: i < 5 ? 18 : i >= data[0].length - 3 ? 9 : 12 }));
-        XLSX.utils.book_append_sheet(wb, ws, 'Register');
+        if (widths) ws['!cols'] = widths.map(wch => ({ wch }));
+        XLSX.utils.book_append_sheet(wb, ws, sheet);
         XLSX.writeFile(wb, name + '.xlsx');
-        app.showToast('Register saved as Excel.');
+        app.showToast(note ? `${done} ${note}` : done);
       } catch (e) {
         // No connection for the Excel library: a CSV opens in Excel too.
         const cell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -12315,7 +12343,7 @@
         const a = document.createElement('a'); a.href = url; a.download = name + '.csv';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        app.showToast('Saved as CSV (opens in Excel).');
+        app.showToast(`Saved as CSV (opens in Excel).${note ? ' ' + note : ''}`);
       }
     }
     window.addEventListener('beforeprint', () => document.body.classList.toggle('printing-register', isVisible('registerPage')));
@@ -14463,7 +14491,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Change or cancel', 'Changing the time or venue of an upcoming parade offers to tell its cadets. Deleting one offers to tell them it is cancelled first.'],
         ['Refreshments', 'Switch Refreshments on in the parade (JUO, SUO, CQMS, administrator): the cadets coming to it are asked to volunteer for refreshments returning duty.'],
         ['Holidays and exams', 'Parades page, Holidays and exams: mark holidays and exam weeks once. The parade dialog warns when you pick such a day, repeating parades skip them, and the calendar shows them.'],
-        ['Camps', 'Cadet Roster page, Camps: record who went where. Vacancy open to limits the list to some years or one wing (SD or SW) when the vacancy is only for them. Add a link to the photos if there is an album. Camps count towards certificates.'],
+        ['Camps', 'Cadet Roster page, Camps: record who went where. Vacancy open to limits the list to some years or one wing (SD or SW) when the vacancy is only for them. Add a link to the photos if there is an album. Camps count towards certificates. Open a camp and tap Nominal roll (Excel) for the list the battalion asks for: S No, regimental number, rank, name, company, year and wing (JUOs, SUOs, sergeants and above).'],
       ] },
       { id: 'cqms', title: 'Uniform orders and payments', who: 'CQMS and the administrator', items: [
         ['To order', 'Uniform page, To order: item totals without names, sized items split by size (tap to open). Tick items into the cart and tap Order cart, or Order all. Each order gets its own number and bill. The cadets are told. Set the order date there: everyone is reminded the evening before, and you on the day.'],

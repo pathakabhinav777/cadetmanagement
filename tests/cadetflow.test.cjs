@@ -5137,3 +5137,33 @@ test('notification inbox: every notification is kept for its people for 30 days;
   assert.equal(rows().length, 1);
   noErrors(a, c);
 }));
+
+test('camp nominal roll: the picked cadets with S No, regimental number, rank, name, company, year and wing', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await a.route(/cdnjs\.cloudflare\.com/, r => r.abort()); // offline: it falls back to CSV, which is easy to read here
+  await run(a, () => {
+    app.updateCadetField('cadet-3', 'regNo', 'NR22SDA100001');
+    app.state.camps = [{ id: 'camp-1', kind: 'CATC', name: 'Annual camp', from: '2027-01-05', to: '2027-01-14', place: 'Camp site', cadetIds: ['cadet-3', 'cadet-1'], at: Date.now(), by: 'x' }];
+    app.saveStorage(); switchCadetFlowPage('directory'); CAMP.open = 'camp-1'; renderCamps();
+  });
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#campsCard button:has-text("Nominal roll")')]);
+  assert.match(dl.suggestedFilename(), /^nominal-roll-catc-annual-camp\.csv$/);
+  const text = fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '');
+  const lines = text.split('\r\n');
+  assert.match(lines[0], /Nominal roll: CATC · Annual camp/);
+  assert.equal(lines[3], 'S No,Regimental No,Rank,Name,Company,Year,Wing');
+  const c1 = await run(a, () => cadetById('cadet-1')), c3 = await run(a, () => cadetById('cadet-3'));
+  const rows = lines.slice(4).filter(Boolean);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.some(r => r.startsWith('') && r.includes(`NR22SDA100001,${c3.rank || 'CDT'},${c3.name}`)), 'regimental number from the roster');
+  assert.ok(rows.some(r => r.includes(`,${c1.rank},${c1.name},${c1.company}`)));
+  assert.deepEqual(rows.map(r => r.split(',')[0]), ['1', '2']);
+  await a.waitForFunction(() => /no regimental number/.test(document.getElementById('toastText').textContent));
+  // Cadets below sergeant do not get the button
+  db.account('user-c', { cadetId: 'cadet-20' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => { switchCadetFlowPage('directory'); CAMP.open = 'camp-1'; renderCamps(); });
+  assert.equal(await c.locator('#campsCard button:has-text("Nominal roll")').count(), 0);
+  noErrors(a, c);
+}));
