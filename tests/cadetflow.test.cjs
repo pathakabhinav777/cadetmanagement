@@ -1042,6 +1042,10 @@ test('phone gets a bottom tab bar and card rows; laptop keeps the top tabs and t
   await a.click('#phoneNav [data-page="more"]');
   assert.equal(await a.isVisible('#moreSheet'), true);
   assert.equal(await a.getAttribute('#moreSheet [data-more="availability"]', 'aria-current'), 'page');
+  // The Data menu's entries are at the bottom of the sheet (the menu row itself is hidden on phones)
+  assert.equal(await a.isVisible('#memoryTab'), false);
+  assert.equal(await a.isVisible('#moreDataList button:has-text("Export data")'), true);
+  assert.equal(await a.locator('#moreDataList button:has-text("Activity log")').count(), 0, 'pages already in the grid are not repeated');
   await a.click('#moreSheet [data-more="directory"]');
   assert.equal(await a.isVisible('#moreSheet'), false, 'the sheet closes on the way');
   assert.equal(await a.isVisible('#directoryPage'), true);

@@ -169,14 +169,13 @@
       #phoneNav button[aria-current="page"] svg { transform: translateY(-1px) scale(1.06); }
       body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
-      /* Top nav: the bottom bar handles pages, so only the Data menu stays, as a small row. */
-      #moduleNav { padding-bottom: 0; border: 0; justify-content: flex-end; }
-      #moduleNav > button { display: none; }
-      #moduleNav #memoryTab { padding: .3rem .7rem; font-size: .75rem; }
+      /* Top nav: the bottom bar handles pages, and the Data menu's entries are in the More sheet. */
+      #moduleNav { display: none !important; }
       main { padding-top: .75rem !important; }
 
       /* Header: drop the second line and the count badge to free space for the account button. */
       #headerSub, #headerCadetCount { display: none; }
+      #authButtonLabel { display: block; max-width: 6.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
       /* Dialogs become sheets from the bottom edge; the roster editor fills the screen. */
       #campModal, #serviceModal, #medicalModal, #rosterModal, #newEventModal, #editEventModal, #specialEventModal, #specialTaskModal, #groupUpdateModal, #timetableModal, #paradeModal, #paradeReportModal, #profileModal, #historyModal, #passwordModal, #selfReportModal { padding: 0 !important; align-items: flex-end !important; }
@@ -228,6 +227,21 @@
       border: 1px solid rgba(201,154,53,.4); background: rgba(201,154,53,.08); border-radius: 999px; white-space: nowrap; }
     .net-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
     body.is-offline .net-pill { display: inline-flex; }
+
+    /* Page headers (olive redesign): a plain title and one line about the page. */
+    .page-title { font-size: clamp(1.2rem, 4.2vw, 1.5rem); font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; color: var(--ink); }
+    .page-lede { margin-top: .25rem; font-size: .8rem; line-height: 1.45; color: var(--muted); max-width: 46rem; }
+    @media (min-width: 641px) { .page-lede { font-size: .875rem; } }
+    /* Task Master: compact tiles that say where they go. */
+    .tm-tile { position: relative; padding: .9rem 2.4rem .9rem 1rem; border-radius: 14px; transition: border-color .2s var(--snap), background-color .2s var(--snap), transform .3s var(--spring); }
+    .tm-tile::after { content: ''; position: absolute; right: 1rem; top: 50%; width: 8px; height: 8px; border-top: 2px solid var(--muted); border-right: 2px solid var(--muted); transform: translateY(-50%) rotate(45deg); transition: transform .25s var(--snap), border-color .2s; }
+    .tm-tile:hover::after { border-color: var(--brass-hi); transform: translate(3px, -50%) rotate(45deg); }
+    .tm-tile:active { transform: scale(.98); }
+    /* Phone: the Data menu's entries sit at the bottom of the More sheet. */
+    .more-data { margin-top: .9rem; }
+    .more-data h4 { margin: 0 0 .35rem .2rem; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .more-data-list { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .more-data-list button { width: auto !important; padding: .5rem .8rem !important; border: 1px solid var(--line) !important; border-radius: 999px; font-size: .78rem !important; font-weight: 600 !important; background: var(--raised); color: var(--ink) !important; }
 
     /* Notification inbox */
     .inbox-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brass); color: #1C1A0C; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -732,7 +746,7 @@
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=fc375b9026">
+  <link rel="stylesheet" href="cadetflow.css?v=389cdc666a">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
@@ -968,13 +982,13 @@
     </nav>
     <div id="rosterPage" class="hidden space-y-4">
       <section id="taskMasterHome" class="space-y-5">
-        <div class="border-l-4 border-amber-500 pl-4 py-1"><p class="text-xs uppercase tracking-widest font-bold text-amber-400">Task Master</p><h2 class="text-2xl font-black text-white mt-2">What do you want to do?</h2><p class="text-sm text-slate-400 mt-2">Create a task, review the archive, or return to ongoing work.</p></div>
+        <div><h2 class="page-title">Task Master</h2><p class="page-lede">Create a task, review the archive, or return to ongoing work.</p></div>
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <button type="button" onclick="app.openNewEventModal()" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">New task</strong><span class="block text-sm text-slate-400 mt-2">Set up a new task and submission deadline.</span></span></button>
-          <button type="button" onclick="showTaskMasterSection('archive')" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">View tasks</strong><span class="block text-sm text-slate-400 mt-2">Browse archived tasks and submission outcomes.</span></span></button>
-          <button id="ongoingTasksCard" type="button" onclick="showTaskMasterSection('ongoing')" class="module-card hidden text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">Ongoing tasks</strong><span id="ongoingTasksCount" class="block text-sm text-slate-400 mt-2">Review active tasks.</span></span></button>
-          <button type="button" onclick="app.openSpecialEventModal()" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">Special event</strong><span class="block text-sm text-slate-400 mt-2">Pick any cadets, group them into custom teams and give each team its own task.</span></span></button>
-          <button type="button" onclick="app.openRosterModal()" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">Manage roster</strong><span class="block text-sm text-slate-400 mt-2">Add, rename or move cadets between companies.</span></span></button>
+          <button type="button" onclick="app.openNewEventModal()" class="module-card tm-tile text-left"><span><strong class="block text-base font-semibold text-white">New task</strong><span class="block text-xs text-slate-400 mt-1">Set up a new task and submission deadline.</span></span></button>
+          <button type="button" onclick="showTaskMasterSection('archive')" class="module-card tm-tile text-left"><span><strong class="block text-base font-semibold text-white">View tasks</strong><span class="block text-xs text-slate-400 mt-1">Browse archived tasks and submission outcomes.</span></span></button>
+          <button id="ongoingTasksCard" type="button" onclick="showTaskMasterSection('ongoing')" class="module-card tm-tile hidden text-left"><span><strong class="block text-base font-semibold text-white">Ongoing tasks</strong><span id="ongoingTasksCount" class="block text-xs text-slate-400 mt-1">Review active tasks.</span></span></button>
+          <button type="button" onclick="app.openSpecialEventModal()" class="module-card tm-tile text-left"><span><strong class="block text-base font-semibold text-white">Special event</strong><span class="block text-xs text-slate-400 mt-1">Pick any cadets, group them into custom teams and give each team its own task.</span></span></button>
+          <button type="button" onclick="app.openRosterModal()" class="module-card tm-tile text-left"><span><strong class="block text-base font-semibold text-white">Manage roster</strong><span class="block text-xs text-slate-400 mt-1">Add, rename or move cadets between companies.</span></span></button>
         </div>
       </section>
       <section id="taskArchivePage" class="hidden space-y-4">
@@ -1349,8 +1363,8 @@
       <div id="paradeListView" class="space-y-4">
         <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
-            <h2 id="paradeHeading" class="text-xl sm:text-2xl font-black text-white">Parades</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Tap a parade for its details. Late and absence requests close 30 minutes before reporting.</p>
+            <h2 id="paradeHeading" class="page-title">Parades</h2>
+            <p class="page-lede">Tap a parade for its details. Late and absence requests close 30 minutes before reporting.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openHolidays()" id="holidaysBtn" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl" title="Holidays and exam weeks: no parades">Holidays and exams</button>
@@ -1388,10 +1402,9 @@
     </section>
 
     <section id="uniformPage" class="hidden space-y-4" aria-labelledby="uniformHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
-        <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">CQMS</p>
-        <h2 id="uniformHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Uniform orders</h2>
-        <p class="text-sm text-slate-400 mt-1">Ask for what you need at any time. CQMS orders it and you are told. When it is with CQMS you are told to collect it at your next parade and how much to pay: pay with the QR code and upload the screenshot here.</p>
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6">
+        <h2 id="uniformHeading" class="page-title">Uniform orders</h2>
+        <p class="page-lede">Ask for what you need at any time. CQMS orders it and you are told. When it is with CQMS you are told to collect it at your next parade and how much to pay: pay with the QR code and upload the screenshot here.</p>
         <p id="uniDeadline" class="hidden mt-3 px-3 py-2 rounded-xl border border-amber-700/50 bg-amber-950/20 text-sm text-amber-200"></p>
         <p id="uniformViewOnly" class="hidden mt-3 text-xs text-slate-500">Only the CQMS (and the administrator) can order, mark items received, collected and paid, and change prices.</p>
       </div>
@@ -1491,12 +1504,11 @@
       </div>
     </section>
     <section id="directoryPage" class="hidden space-y-4" aria-labelledby="directoryHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg space-y-4">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-lg space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">NCC tools · Directory</p>
-            <h2 id="directoryHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Cadet Roster</h2>
-            <p class="text-sm text-slate-400 mt-1">Everyone currently on the roster, by company. View only.</p>
+            <h2 id="directoryHeading" class="page-title">Cadet Roster</h2>
+            <p class="page-lede">Everyone currently on the roster, by company. View only.</p>
           </div>
           <div class="self-start flex flex-wrap gap-2">
             <button type="button" onclick="startNewAcademicYear()" class="admin-only px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">New academic year</button>
@@ -1533,12 +1545,11 @@
     </section>
 
     <section id="availabilityPage" class="hidden space-y-4" aria-labelledby="availabilityHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-lg">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">NCC tools</p>
-            <h2 id="availabilityHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Cadet Availability Finder</h2>
-            <p class="text-sm text-slate-400 mt-1">Find cadets free for a day and half, call them for work, and keep the load fair. 3rd years are not included.</p>
+            <h2 id="availabilityHeading" class="page-title">Cadet Availability Finder</h2>
+            <p class="page-lede">Find cadets free for a day and half, call them for work, and keep the load fair. 3rd years are not included.</p>
           </div>
           <button type="button" onclick="openTimetableEditor()" class="shrink-0 self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Edit timetables</button>
         </div>
@@ -1590,12 +1601,11 @@
     </section>
 
     <section id="activityPage" class="hidden space-y-4" aria-labelledby="activityHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Records</p>
-            <h2 id="activityHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Activity log</h2>
-            <p class="text-sm text-slate-400 mt-1">Who changed what, and when. Search it, or narrow it down by kind and date.</p>
+            <h2 id="activityHeading" class="page-title">Activity log</h2>
+            <p class="page-lede">Who changed what, and when. Search it, or narrow it down by kind and date.</p>
           </div>
           <button type="button" onclick="app.exportHistoryCSV()" class="self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Download CSV</button>
         </div>
@@ -1615,11 +1625,10 @@
       <div id="actList" class="space-y-4" aria-live="polite"></div>
     </section>
     <section id="registerPage" class="hidden space-y-4" aria-labelledby="registerHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 no-print">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 no-print">
         <div>
-          <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Attendance</p>
-          <h2 id="registerHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Attendance register</h2>
-          <p class="text-sm text-slate-400 mt-1">Every parade in the dates you pick, cadet by cadet. P present, L late, A absent, E excused (reported or on leave), blank not marked.</p>
+          <h2 id="registerHeading" class="page-title">Attendance register</h2>
+          <p class="page-lede">Every parade in the dates you pick, cadet by cadet. P present, L late, A absent, E excused (reported or on leave), blank not marked.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0 self-start">
           <button type="button" onclick="switchCadetFlowPage('parades')" class="px-3 py-2 text-xs font-bold border border-slate-700 text-slate-200 rounded-xl">Parades</button>
@@ -1637,12 +1646,11 @@
     </section>
 
     <section id="accountsPage" class="hidden space-y-4" aria-labelledby="accountsHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-lg">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Administrator</p>
-            <h2 id="accountsHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Accounts</h2>
-            <p class="text-sm text-slate-400 mt-1">Everyone who registers waits here until you approve them. New accounts are viewers; change anyone's role, link them to their name on the roster, or set a new password when they forget theirs.</p>
+            <h2 id="accountsHeading" class="page-title">Accounts</h2>
+            <p class="page-lede">Everyone who registers waits here until you approve them. New accounts are viewers; change anyone's role, link them to their name on the roster, or set a new password when they forget theirs.</p>
           </div>
           <button type="button" onclick="loadAccounts(true)" class="self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Refresh</button>
         </div>
@@ -1651,10 +1659,9 @@
     </section>
 
     <section id="learnPage" class="hidden space-y-4" aria-labelledby="learnHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
-        <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Certificates</p>
-        <h2 id="learnHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Learn</h2>
-        <p class="text-sm text-slate-400 mt-1">Practice questions for the B and C certificate exams, and links to notes, videos and handbooks.</p>
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6">
+        <h2 id="learnHeading" class="page-title">Learn</h2>
+        <p class="page-lede">Practice questions for the B and C certificate exams, and links to notes, videos and handbooks.</p>
       </div>
       <div class="seg-toggle" role="group" aria-label="Learn">
         <button type="button" data-lv="quiz" aria-pressed="true" onclick="setLearnView('quiz')">Practice</button>
@@ -1722,6 +1729,7 @@
       <button type="button" class="more-item admin-only" data-more="accounts" onclick="goFromMore('accounts')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z"/><path d="M4 21a8 8 0 0116 0"/><path d="M19 8v4M17 10h4"/></svg><span><b>Accounts</b><small>Approve and invite</small></span></button>
       <button type="button" class="more-item" data-more="help" onclick="goFromMore('help')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg><span><b>Help</b><small>How things work</small></span></button>
       </div>
+      <div class="more-data"><h4>Data</h4><div id="moreDataList" class="more-data-list" onclick="if (event.target.closest('button')) app.closeModal('moreSheet')"></div></div>
     </div>
   </div>
 
@@ -6452,7 +6460,16 @@
     }
 
     /** Phone: the More tab opens a sheet with the pages that have no tab of their own. */
-    function openMoreSheet() { document.getElementById('moreSheet').classList.remove('hidden'); }
+    function openMoreSheet() {
+      // The Data menu's entries, except the pages already in the grid above.
+      const list = document.getElementById('moreDataList');
+      if (list && !list.children.length) {
+        [...document.querySelectorAll('#memoryDropdown > button')].filter(b => !/'(activity|register)'/.test(b.getAttribute('onclick') || '')).forEach(b => {
+          const c = b.cloneNode(true); c.removeAttribute('id'); list.appendChild(c);
+        });
+      }
+      document.getElementById('moreSheet').classList.remove('hidden');
+    }
     function goFromMore(page) { app.closeModal('moreSheet'); switchCadetFlowPage(page); window.scrollTo({ top: 0 }); }
 
     // Public, read-only roster: who is in which company and year. Works signed in or not.
