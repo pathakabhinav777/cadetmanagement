@@ -404,6 +404,50 @@ export function weekSummary(state, now = Date.now()) {
   return { parades: week.length, pct: pctOf(att, cnt), byCompany, under, owed };
 }
 
+// ---- Monthly report for the administrator: the month just ended, sent on the 1st (up to the 3rd) from 9 am.
+export const MONTHLY_HOUR = 9;
+/** The month to report on now ('YYYY-MM', India time), or null when it is not the 1st to 3rd from 9 am. */
+export function monthToReport(now = Date.now()) {
+  const { date, hour } = istDay(now), day = Number(date.slice(8, 10));
+  if (day > 3 || (day === 1 && hour < MONTHLY_HOUR)) return null;
+  const y = Number(date.slice(0, 4)), m = Number(date.slice(5, 7));
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  return `${py}-${String(pm).padStart(2, '0')}`;
+}
+/**
+ * One month in numbers: parades held, attendance overall and by company, cadets under 75% that month
+ * (with at least 2 counted parades), camps that started, and social service hours (hours x cadets).
+ */
+export function monthSummary(state, month) {
+  const start = Date.parse(`${month}-01T00:00:00Z`) - IST_OFFSET_MS;
+  const [y, m] = month.split('-').map(Number);
+  const end = Date.parse(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01T00:00:00Z`) - IST_OFFSET_MS;
+  const cadets = (Array.isArray(state?.cadets) ? state.cadets : []).filter(c => c && c.id != null);
+  const parades = (Array.isArray(state?.parades) ? state.parades : []).filter(p => p && Number(p.reportAt) >= start && Number(p.reportAt) < end);
+  const leaves = state?.leaves || [];
+  const tally = {}, per = {}; let att = 0, cnt = 0;
+  for (const pd of parades) for (const c of cadets) {
+    if (!inParade(c, pd)) continue;
+    const st = attendanceOf(pd, String(c.id), leaves);
+    if (st !== 'attended' && st !== 'missed') continue;
+    const t = tally[c.company] || (tally[c.company] = { a: 0, n: 0 });
+    const q = per[c.id] || (per[c.id] = { a: 0, n: 0 });
+    t.n++; q.n++; cnt++; if (st === 'attended') { t.a++; q.a++; att++; }
+  }
+  const byCompany = COMPANIES.filter(k => tally[k]).map(k => ({ company: k, pct: pctOf(tally[k].a, tally[k].n) }));
+  const under = Object.values(per).filter(q => q.n >= 2 && q.a / q.n < 0.75).length;
+  const inMonth = d => typeof d === 'string' && d.slice(0, 7) === month;
+  const camps = (Array.isArray(state?.camps) ? state.camps : []).filter(k => k && inMonth(k.start)).length;
+  const hours = (Array.isArray(state?.service) ? state.service : []).filter(x => x && inMonth(x.date))
+    .reduce((s, x) => s + (Number(x.hours) || 0) * (Array.isArray(x.cadetIds) ? x.cadetIds.length : 0), 0);
+  return { month, parades: parades.length, pct: pctOf(att, cnt), byCompany, under, camps, hours: Math.round(hours * 10) / 10 };
+}
+/** "November 2026" for 'YYYY-MM'. */
+export function monthName(month) {
+  const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${names[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+}
+
 // ---- Attendance: how many more parades to reach 75%, and who just dropped below it -------------
 /** Parades in a row a cadet must attend to get back to 75% (0 when already there). */
 export function needFor75(attended, counted) { return Math.max(0, 3 * counted - 4 * attended); }

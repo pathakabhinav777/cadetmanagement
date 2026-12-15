@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script>try { if (localStorage.getItem('cf-text') === 'big') document.documentElement.classList.add('big-text'); } catch (_) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CadetFlow | NCC Roster</title>
   <meta name="description" content="NCC cadet management for Jessami, Kohima and Naushera companies.">
@@ -168,6 +169,8 @@
        Bigger small print and calmer grey, larger tap targets, and on phones Home starts with
        what needs you today instead of the large CadetFlow title. Layout and the phone bar stay. */
     :root { --muted: #A9B8CC; }
+    /* Bigger text: the page content and dialogs grow; the header and the phone bar keep their size so they still fit. */
+    html.big-text main, html.big-text .fixed.inset-0 > div { zoom: 1.15; }
     body { font-size: 16px; }
     .text-xs { font-size: .8125rem !important; line-height: 1.35rem !important; }
     .text-\[11px\], .text-\[10px\] { font-size: .78rem !important; }
@@ -753,7 +756,7 @@
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=59293618d5">
+  <link rel="stylesheet" href="cadetflow.css?v=a232d7fc8c">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
@@ -811,6 +814,7 @@
             <button type="button" onclick="closeAccountMenu(); openSuggestBox()" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Suggestion box</button>
             <button type="button" onclick="closeAccountMenu(); openSuggestions()" class="admin-only w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Suggestions received <span data-suggest-new class="ml-1 text-amber-400"></span></button>
             <button type="button" onclick="closeAccountMenu(); openPasswordModal()" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Change password</button>
+            <button type="button" id="bigTextBtn" onclick="toggleBigText()" aria-pressed="false" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Bigger text <span id="bigTextState" class="ml-1 text-slate-400 font-normal">Off</span></button>
             <button type="button" onclick="closeAccountMenu(); switchCadetFlowPage('help')" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Help</button>
             <button type="button" onclick="closeAccountMenu(); openPreviewPicker()" class="admin-only w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">See it as a cadet</button>
             <button id="accountAction" type="button" onclick="handleAccountAction()" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800 border-t border-slate-800">Sign out</button>
@@ -1550,6 +1554,7 @@
       <div id="campsCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="campsHeading"></div>
       <div id="serviceCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="serviceHeading"></div>
       <div id="certCard" class="requests-only bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="certHeading"></div>
+      <div id="firingBoard" class="hidden bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3"></div>
       <div id="alumniCard" class="admin-only bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3"></div>
     </section>
 
@@ -2176,6 +2181,9 @@
         <div class="flex flex-wrap items-center gap-1.5" id="campYears"><span class="w-12 text-[11px] text-slate-500">Years</span><button type="button" class="af-chip text-xs" data-y="1st" aria-pressed="false" onclick="toggleCampOpen(this)">1st</button><button type="button" class="af-chip text-xs" data-y="2nd" aria-pressed="false" onclick="toggleCampOpen(this)">2nd</button><button type="button" class="af-chip text-xs" data-y="3rd" aria-pressed="false" onclick="toggleCampOpen(this)">3rd</button></div>
         <div class="flex flex-wrap items-center gap-1.5" id="campWings"><span class="w-12 text-[11px] text-slate-500">Wing</span><button type="button" class="af-chip text-xs" data-w="SD" aria-pressed="false" onclick="toggleCampOpen(this)">SD</button><button type="button" class="af-chip text-xs" data-w="SW" aria-pressed="false" onclick="toggleCampOpen(this)">SW</button></div>
       </div>
+      <label class="block text-xs font-bold text-slate-300">Papers to hand in <span class="font-normal text-slate-500">(optional, separated by commas)</span>
+        <input type="text" id="campPapers" maxlength="300" placeholder="e.g. Consent form, Medical certificate, Camp fee" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500">
+      </label>
       <label class="block text-xs font-bold text-slate-300">Photos <span class="font-normal text-slate-500">(optional link to a Google Drive or Google Photos album)</span>
         <input type="url" id="campPhotos" maxlength="500" placeholder="https://photos.app.goo.gl/…" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500">
       </label>
@@ -2188,6 +2196,34 @@
       <div class="flex justify-end gap-2">
         <button type="button" onclick="app.closeModal('campModal')" class="px-4 py-2 text-xs font-bold border border-slate-700 text-slate-300 rounded-xl">Cancel</button>
         <button type="button" onclick="saveCamp()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Save camp</button>
+      </div>
+    </div>
+  </div>
+  <div id="mockModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div><p id="mockModalKicker" class="text-[11px] font-semibold text-amber-400">Practice test</p><h3 id="mockModalHeading" class="text-lg font-extrabold text-white mt-1">Add practice test</h3></div>
+        <button type="button" onclick="app.closeModal('mockModal')" class="text-slate-500 hover:text-slate-300 p-1" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="col-span-2 block text-xs font-bold text-slate-300">Subject
+          <select id="mockSubject" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500"></select>
+        </label>
+        <label class="block text-xs font-bold text-slate-300">Date
+          <input type="date" id="mockDate" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500">
+        </label>
+        <label class="block text-xs font-bold text-slate-300">Out of
+          <input type="number" id="mockMax" min="1" max="500" value="50" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-700 text-white placeholder-slate-600 rounded-xl text-sm focus:outline-none focus:border-amber-500">
+        </label>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-slate-300">Marks <span class="font-normal text-slate-500">(leave empty for a cadet who did not take it)</span></p>
+        <ul id="mockList" class="mt-2 max-h-72 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800"></ul>
+      </div>
+      <p id="mockError" class="hidden text-xs text-rose-300" role="alert"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="app.closeModal('mockModal')" class="px-4 py-2 text-xs font-bold border border-slate-700 text-slate-300 rounded-xl">Cancel</button>
+        <button type="button" onclick="saveMockTest()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Save marks</button>
       </div>
     </div>
   </div>
@@ -6092,7 +6128,7 @@
     function cloneData(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
     function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
     // Newer parts of the shared data: lists of items with plain ids, plus the mess duty settings.
-    const EXTRA_LISTS = ['notices', 'camps', 'alumni', 'messDuty', 'leaves', 'signups', 'messSwaps', 'messStandby', 'library', 'equipment', 'trophy', 'awards', 'medical', 'service', 'holidays'];
+    const EXTRA_LISTS = ['mockTests', 'notices', 'camps', 'alumni', 'messDuty', 'leaves', 'signups', 'messSwaps', 'messStandby', 'library', 'equipment', 'trophy', 'awards', 'medical', 'service', 'holidays'];
     function extraLists(data) {
       const out = {};
       EXTRA_LISTS.forEach(k => { out[k] = (Array.isArray(data?.[k]) ? data[k] : []).filter(x => isPlainObject(x) && safeId(x.id)); });
@@ -7990,9 +8026,57 @@
       const esc = escapeHtml, best = list.reduce((b, x) => x.cm < b.cm ? x : b, list[0]);
       return `<section class="rounded-2xl border border-slate-800 bg-slate-950/50 p-4" id="profileFiring">
         <h4 class="font-extrabold text-white">Firing <span class="text-sm text-slate-500 font-mono-num">best ${esc(String(best.cm))} cm</span></h4>
+        ${firingProgressHtml(list)}
         <ul class="mt-2 space-y-1">${list.slice(0, 8).map(x => `<li class="text-xs text-slate-300"><b class="text-white font-mono-num">${esc(String(x.cm))} cm</b> · ${esc(x.weapon || 'Weapon not set')} · ${esc(firingPosText(x.position))} <span class="text-slate-500">· ${esc(paradeDay(x.pd.reportAt))}</span></li>`).join('')}</ul>
         ${list.length > 8 ? `<p class="text-[11px] text-slate-500 mt-1">${list.length - 8} older not shown.</p>` : ''}
       </section>`;
+    }
+    /** Grouping over time (oldest left). Lower is better, so a line going down means the cadet is improving. */
+    function firingProgressHtml(list) {
+      const pts = list.slice(0, 12).reverse(); if (pts.length < 2) return '';
+      const esc = escapeHtml, W = 320, H = 120, L = 34, R = 10, T = 10, B = 22;
+      const cms = pts.map(x => Number(x.cm)), lo = Math.min(...cms), hi = Math.max(...cms), span = hi - lo || 1;
+      const x = i => L + i * (W - L - R) / (pts.length - 1), y = v => T + (v - lo) / span * (H - T - B);
+      const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(Number(p.cm)).toFixed(1)}`).join(' ');
+      const first = cms[0], last = cms[cms.length - 1], diff = Math.round((first - last) * 10) / 10;
+      const say = diff > 0 ? `${diff} cm tighter than the first one shown` : diff < 0 ? `${-diff} cm wider than the first one shown` : 'the same as the first one shown';
+      return `<figure class="mt-2" aria-label="Grouping over time">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full max-w-md" role="img" aria-label="Grouping from ${esc(String(first))} cm to ${esc(String(last))} cm">
+            <line x1="${L}" x2="${W - R}" y1="${y(lo)}" y2="${y(lo)}" stroke="#2A3D5C" stroke-width="1"/>
+            <line x1="${L}" x2="${W - R}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2A3D5C" stroke-width="1"/>
+            <text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end" font-size="10" fill="#A9B8CC">${esc(String(lo))}</text>
+            <text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end" font-size="10" fill="#A9B8CC">${esc(String(hi))}</text>
+            <path d="${path}" fill="none" stroke="#E5C46C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+            ${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(Number(p.cm)).toFixed(1)}" r="4" fill="#E5C46C" stroke="#132036" stroke-width="2"><title>${esc(paradeDay(p.pd.reportAt))}: ${esc(String(p.cm))} cm, ${esc(p.weapon || 'weapon not set')}</title></circle>`).join('')}
+            <text x="${L}" y="${H - 6}" font-size="10" fill="#A9B8CC">${esc(paradeDay(pts[0].pd.reportAt))}</text>
+            <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="10" fill="#A9B8CC">${esc(paradeDay(pts[pts.length - 1].pd.reportAt))}</text>
+          </svg>
+          <figcaption class="text-xs text-slate-400">Grouping in cm, smaller is better. Latest ${esc(String(last))} cm, ${esc(say)}.</figcaption>
+        </figure>`;
+    }
+    /** Cadet Roster page, for those who record firing: the best groupings of the last 6 months, company by company. */
+    function renderFiringBoard() {
+      const host = document.getElementById('firingBoard'); if (!host || !cfState()) return;
+      const show = app.can('attendance') || app.can('requests');
+      const since = Date.now() - 183 * 86400000, best = new Map();
+      if (show) for (const pd of paradeList()) {
+        if (pd.reportAt < since || !pd.firing?.results) continue;
+        for (const [cid, r] of Object.entries(pd.firing.results)) {
+          const c = cadetById(cid), cm = Number(r.cm); if (!c || !Number.isFinite(cm)) continue;
+          const b = best.get(cid) || { c, cm, n: 0, at: pd.reportAt }; b.n++; if (cm < b.cm) { b.cm = cm; b.at = pd.reportAt; } best.set(cid, b);
+        }
+      }
+      host.classList.toggle('hidden', !show || !best.size);
+      if (!show || !best.size) { host.innerHTML = ''; return; }
+      const esc = escapeHtml, all = [...best.values()];
+      const coys = TROPHY_COYS.map(k => ({ k, list: all.filter(b => b.c.company === k).sort((a, b) => a.cm - b.cm) })).filter(x => x.list.length);
+      host.innerHTML = `<div><h3 class="font-extrabold text-white">Firing: best groupings</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Each cadet's best grouping in the last 6 months, smallest first. ${all.length} cadet${all.length === 1 ? '' : 's'} have fired.</p></div>
+        <div class="grid sm:grid-cols-3 gap-3">${coys.map(({ k, list }) => `<div class="border border-slate-800 rounded-xl p-3">
+            <p class="text-sm font-bold text-white">${esc(k)}</p>
+            <ol class="mt-1 space-y-1">${list.slice(0, 5).map(b => `<li class="flex justify-between gap-2 text-sm"><button type="button" class="cf-name-link text-left text-slate-200" onclick="openCadetProfile('${esc(b.c.id)}')">${esc(b.c.rank || 'CDT')} ${esc(b.c.name)}</button><b class="text-white font-mono-num">${esc(String(b.cm))} cm</b></li>`).join('')}</ol>
+            ${list.length > 5 ? `<p class="text-xs text-slate-500 mt-1">${list.length - 5} more</p>` : ''}
+          </div>`).join('')}</div>`;
     }
     function firingRecordHtml(cadetId) {
       const list = firingResultsOf(cadetId); if (!list.length) return '';
@@ -10127,6 +10211,74 @@
       const name = `nominal-roll-${campTitle(camp)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       await saveRowsAsExcel(rows, name, 'Nominal roll', [6, 16, 7, 28, 12, 9, 6], 'Nominal roll saved.', missing ? `${missing} cadet${missing === 1 ? ' has' : 's have'} no regimental number on the roster.` : '');
     }
+    // ---- Camp papers: what each picked cadet must hand in (camp.papers = [{ id, name }]) and who has
+    // (camp.handed = { cadetId: [paper ids] }). Ticked by JUOs, SUOs, sergeants and above (canNominalRoll).
+    function campPapers(c) { return (Array.isArray(c?.papers) ? c.papers : []).filter(x => isPlainObject(x) && safeId(x.id) && x.name); }
+    /** Papers typed in the camp dialog, keeping the ids of papers that keep their name. */
+    function campPapersFrom(text, old) {
+      const names = [...new Set(String(text || '').split(',').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 8);
+      const used = new Set(old.map(x => x.id));
+      let n = 1;
+      return names.map(name => {
+        const keep = old.find(x => x.name.toLowerCase() === name.toLowerCase()); if (keep) return { id: keep.id, name };
+        while (used.has('p' + n)) n++;
+        used.add('p' + n); return { id: 'p' + n, name };
+      });
+    }
+    function campHanded(c, cadetId) { const ids = campPapers(c).map(x => x.id); return (Array.isArray(c?.handed?.[cadetId]) ? c.handed[cadetId] : []).filter(id => ids.includes(id)); }
+    function campPapersDone(c) { const n = campPapers(c).length; return (c.cadetIds || []).filter(id => campHanded(c, id).length === n).length; }
+    function campPapersHtml(c) {
+      const papers = campPapers(c), ids = (c.cadetIds || []).filter(id => cadetById(id)); if (!papers.length || !ids.length) return '';
+      const esc = escapeHtml, done = campPapersDone(c);
+      const sorted = ids.slice().sort((a, b) => campHanded(c, a).length - campHanded(c, b).length || cadetLabel(a).localeCompare(cadetLabel(b)));
+      return `<div class="border border-slate-800 rounded-xl" id="campPapers-${esc(c.id)}">
+          <p class="px-3 pt-3 text-sm font-bold text-white">Papers <span class="text-xs font-normal ${done === ids.length ? 'text-emerald-300' : 'text-amber-300'}">${done} of ${ids.length} have handed in everything</span></p>
+          <p class="px-3 text-xs text-slate-400">Tap a paper when the cadet hands it in. Tap again to take it back.</p>
+          <ul class="mt-2 divide-y divide-slate-800">${sorted.map(id => {
+            const have = campHanded(c, id);
+            return `<li class="px-3 py-2 flex flex-wrap items-center gap-2"><span class="text-sm text-slate-200 min-w-[9rem] flex-1">${esc(cadetLabel(id))}</span>
+              ${papers.map(p => `<button type="button" class="af-chip text-xs" aria-pressed="${have.includes(p.id)}" onclick="toggleCampPaper('${esc(c.id)}', '${esc(id)}', '${esc(p.id)}')">${esc(p.name)}</button>`).join('')}</li>`;
+          }).join('')}</ul>
+        </div>`;
+    }
+    function toggleCampPaper(campId, cadetId, paperId) {
+      if (!canNominalRoll()) return;
+      const c = (app.state.camps || []).find(x => x.id === campId); if (!c || !campPapers(c).some(p => p.id === paperId)) return;
+      const have = campHanded(c, cadetId);
+      c.handed = { ...(isPlainObject(c.handed) ? c.handed : {}), [cadetId]: have.includes(paperId) ? have.filter(x => x !== paperId) : [...have, paperId] };
+      app.saveStorage();
+      renderCamps(); renderMyDay();
+    }
+    /** Papers still to hand in for camps a cadet is going to (not over yet). */
+    function myCampPapersDue(cadetId) {
+      const today = ymd(new Date());
+      return campList().filter(c => (c.cadetIds || []).includes(cadetId) && (c.end || c.start || '') >= today)
+        .map(c => ({ c, missing: campPapers(c).filter(p => !campHanded(c, cadetId).includes(p.id)) })).filter(x => x.missing.length);
+    }
+    async function downloadCampPapers(id) {
+      if (!canNominalRoll()) return;
+      const c = (app.state.camps || []).find(x => x.id === id); if (!c) return;
+      const papers = campPapers(c);
+      const rows = [[`Papers: ${campTitle(c)}`], [[campDates(c), c.place || ''].filter(Boolean).join(' · ')], [],
+        ['Rank', 'Name', 'Company', ...papers.map(p => p.name), 'Still to hand in'],
+        ...(c.cadetIds || []).map(cid => cadetById(cid)).filter(Boolean).sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name))
+          .map(x => { const have = campHanded(c, x.id); return [x.rank || 'CDT', x.name, x.company || '', ...papers.map(p => have.includes(p.id) ? 'Yes' : 'No'), papers.filter(p => !have.includes(p.id)).map(p => p.name).join(', ')]; })];
+      const name = `camp-papers-${campTitle(c)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      await saveRowsAsExcel(rows, name, 'Papers', [7, 28, 12, ...papers.map(() => 14), 30], 'Papers list saved.', '');
+    }
+    // ---- Bigger text (account menu): remembered on this device; html.big-text makes the page and dialogs 15% larger.
+    function toggleBigText() {
+      const on = !document.documentElement.classList.contains('big-text');
+      document.documentElement.classList.toggle('big-text', on);
+      try { localStorage.setItem('cf-text', on ? 'big' : ''); } catch (_) {}
+      syncBigTextBtn();
+    }
+    function syncBigTextBtn() {
+      const on = document.documentElement.classList.contains('big-text');
+      document.getElementById('bigTextBtn')?.setAttribute('aria-pressed', String(on));
+      const st = document.getElementById('bigTextState'); if (st) st.textContent = on ? 'On' : 'Off';
+    }
+    document.addEventListener('DOMContentLoaded', syncBigTextBtn);
     function campTitle(c) { return c.kind === 'Other' ? (c.name || 'Camp') : `${c.kind}${c.name ? ' · ' + c.name : ''}`; }
     function renderCamps() {
       const host = document.getElementById('campsCard'); if (!host || !cfState()) return;
@@ -10144,12 +10296,13 @@
               <span class="camp-kind">${esc(c.kind)}</span>
               <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white">${esc(c.kind === 'Other' ? (c.name || 'Camp') : (c.name || c.kind))}</span>
               <span class="block text-[11px] text-slate-400">${esc(campDates(c))}${c.place ? ' · ' + esc(c.place) : ''}${campOpenText(c) ? ` · <span class="text-amber-300">For ${esc(campOpenText(c))}</span>` : ''}</span></span>
-              <span class="text-xs text-slate-300 font-mono-num">${(c.cadetIds || []).length} cadet${(c.cadetIds || []).length === 1 ? '' : 's'}</span>
+              <span class="text-xs text-slate-300 font-mono-num">${(c.cadetIds || []).length} cadet${(c.cadetIds || []).length === 1 ? '' : 's'}${canNominalRoll() && campPapers(c).length && (c.cadetIds || []).length ? ` · <span class="${campPapersDone(c) === (c.cadetIds || []).length ? 'text-emerald-300' : 'text-amber-300'}">papers ${campPapersDone(c)}/${(c.cadetIds || []).length}</span>` : ''}</span>
             </button>
             ${open ? `<div class="px-3 pb-3 space-y-2 fx-enter">
               <div class="flex flex-wrap gap-1.5">${(c.cadetIds || []).map(id => `<button type="button" onclick="openCadetProfile('${esc(id)}')" class="af-chip text-[11px]">${esc(cadetLabel(id))}</button>`).join('') || '<span class="text-xs text-slate-500">No cadets added.</span>'}</div>
               ${photoLinkHtml(c.photos, 'Photos of this camp')}
-              ${canNominalRoll() && (c.cadetIds || []).length ? `<button type="button" onclick="downloadNominalRoll('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Nominal roll (Excel)</button>` : ''}
+              ${canNominalRoll() ? campPapersHtml(c) : ''}
+              ${canNominalRoll() && (c.cadetIds || []).length ? `<div class="flex flex-wrap gap-2"><button type="button" onclick="downloadNominalRoll('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Nominal roll (Excel)</button>${campPapers(c).length ? `<button type="button" onclick="downloadCampPapers('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Papers list (Excel)</button>` : ''}</div>` : ''}
               ${edit ? `<div class="flex gap-2"><button type="button" onclick="openCampModal('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Edit</button>
                 <button type="button" onclick="deleteCamp('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-rose-900/60 text-rose-300 rounded-lg">Delete</button></div>` : ''}
             </div>` : ''}
@@ -10169,6 +10322,7 @@
       document.getElementById('campStart').value = c?.start || '';
       document.getElementById('campEnd').value = c?.end || '';
       document.getElementById('campPhotos').value = c?.photos || '';
+      document.getElementById('campPapers').value = campPapers(c || {}).map(x => x.name).join(', ');
       document.querySelectorAll('#campYears [data-y]').forEach(b => b.setAttribute('aria-pressed', String(!!c?.years?.includes(b.dataset.y))));
       document.querySelectorAll('#campWings [data-w]').forEach(b => b.setAttribute('aria-pressed', String(!!c?.wings?.includes(b.dataset.w))));
       document.getElementById('campSearch').value = '';
@@ -10204,7 +10358,9 @@
       const photosRaw = document.getElementById('campPhotos').value.trim(), photos = cleanLinkUrl(photosRaw);
       if (photosRaw && !photos) { fail('The photos link must be a full link starting with https://'); return; }
       const open = campOpenNormal({ years: campOpenPicked('y'), wings: campOpenPicked('w') });
-      const data = { kind, name, place, start, end: end || start, years: open.years, wings: open.wings, photos, cadetIds: [...CAMP.picked].filter(id => cadetById(id)) };
+      const old = CAMP.editId ? (app.state.camps || []).find(x => x.id === CAMP.editId) : null;
+      const papers = campPapersFrom(document.getElementById('campPapers').value, old ? campPapers(old) : []);
+      const data = { kind, name, place, start, end: end || start, years: open.years, wings: open.wings, photos, papers, cadetIds: [...CAMP.picked].filter(id => cadetById(id)) };
       if (!Array.isArray(app.state.camps)) app.state.camps = [];
       if (CAMP.editId) {
         const c = app.state.camps.find(x => x.id === CAMP.editId);
@@ -10970,6 +11126,12 @@
       PENDING_OPEN.page = PENDING_OPEN.parade = null;
       if (['parades', 'uniform', 'accounts', 'availability', 'directory', 'roster', 'learn', 'help', 'home'].includes(page)) switchCadetFlowPage(page);
       if (parade) openParadeFromNotification(parade);
+      const rm = /^report-(\d{4})-(\d{2})$/.exec(page || '');
+      if (rm && app.can('requests')) {
+        const y = Number(rm[1]), m = Number(rm[2]), last = new Date(y, m, 0).getDate();
+        document.getElementById('urFrom').value = `${rm[1]}-${rm[2]}-01`; document.getElementById('urTo').value = `${rm[1]}-${rm[2]}-${String(last).padStart(2, '0')}`;
+        openUnitReport();
+      }
     }
 
     // ---- Notification inbox: the bell in the header lists the notifications of the last 30 days (server inbox,
@@ -12193,6 +12355,7 @@
         // Mess duty.
         const mess = messDays().find(d => d.date >= today && (d.cadetIds || []).includes(me.id));
         if (mess) cards.push(card(MESS_NAME, mess.date === today ? 'Today' : esc(dayLabel(mess.date)), esc(messTitle(mess)), { go: `switchCadetFlowPage('parades'); openParadeDetail('${esc(mess.paradeId || '')}')`, warn: mess.date === today }));
+        for (const { c: camp, missing } of myCampPapersDue(me.id)) cards.push(card('Camp papers', `${missing.length} to hand in`, `${esc(campTitle(camp))}: ${esc(missing.map(p => p.name).join(', '))}`, { warn: true }));
       }
       if (rcPd && !rcShown) {
         const k = paradeCounts(rcPd), id = esc(rcPd.id);
@@ -12388,12 +12551,13 @@
     function cadetCertHtml(c) {
       const cfg = certConfig(), esc = escapeHtml, admin = app.isAdmin(), cert = certFor(c, cfg);
       const results = CERTS.filter(k => isPlainObject(c.certs?.[k]));
-      if (!cert && !results.length && !admin) return '';
+      if (!cert && !results.length && !admin && !CERTS.some(k => mockOf(c.id, k).list.length)) return '';
       const r = cert ? certReadiness(c, cert, cfg) : null;
       return `<section class="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
         <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-extrabold text-white">Certificates</h4>
           ${r && !r.result ? `<span class="text-xs font-bold ${r.ready ? 'text-emerald-300' : 'text-amber-300'}">'${cert}' certificate: ${r.ready ? 'on track' : 'not there yet'}</span>` : ''}</div>
         ${r && !r.result ? certLine(r) : ''}
+        ${cadetMockHtml(c, cert || results[0])}
         ${results.length ? `<ul class="mt-2 space-y-1">${results.map(k => `<li class="text-xs text-slate-200">'${k}' certificate: <b>${esc(c.certs[k].grade ? 'grade ' + c.certs[k].grade : 'passed')}</b>${c.certs[k].year ? ` <span class="text-slate-500">· ${esc(c.certs[k].year)}</span>` : ''}
           ${admin ? ` <button type="button" class="nb-link ml-2" onclick="removeCertResult('${esc(c.id)}', '${k}')">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
         ${admin ? `<div class="mt-2 flex flex-wrap gap-2">${CERTS.filter(k => !results.includes(k)).map(k => `<button type="button" onclick="recordCertResult('${esc(c.id)}', '${k}')" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-700 text-slate-200">Record '${k}' result</button>`).join('')}</div>` : ''}
@@ -12426,8 +12590,101 @@
       } });
       renderCadetProfile(); renderCertCard();
     }
+    // ---- Practice tests for the 'B' and 'C' certificates (state.mockTests, sergeants and above):
+    // { id: 'mock-…', cert, subject, date, max, marks: { cadetId: n }, by, at }. Shown in Certificate readiness and on profiles.
+    const MOCK_SUBJECTS = ['Written paper', 'Drill', 'Weapon training', 'Map reading', 'Field craft and battle craft', 'First aid', 'Other'];
+    const MOCK = { editId: null, cert: 'B' };
+    function mockList(cert) {
+      return (cfState()?.mockTests || []).filter(t => isPlainObject(t) && (!cert || t.cert === cert) && Number(t.max) > 0)
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+    function mockPct(t, cadetId) { const v = Number(t.marks?.[cadetId]); return t.marks && cadetId in t.marks && Number.isFinite(v) ? Math.round(v / Number(t.max) * 100) : null; }
+    /** A cadet's practice tests for one certificate, newest first, and their average %. */
+    function mockOf(cadetId, cert) {
+      const list = mockList(cert).map(t => ({ t, pct: mockPct(t, cadetId) })).filter(x => x.pct != null);
+      return { list, avg: list.length ? Math.round(list.reduce((s, x) => s + x.pct, 0) / list.length) : null };
+    }
+    function mockAvg(t) {
+      const v = Object.keys(t.marks || {}).map(id => mockPct(t, id)).filter(x => x != null);
+      return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), n: v.length } : { avg: null, n: 0 };
+    }
+    function mockTestsHtml(cert) {
+      const esc = escapeHtml, list = mockList(cert);
+      return `<div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-sm font-bold text-white">Practice tests <span class="text-xs font-normal text-slate-400">'${cert}' certificate</span></p>
+            <button type="button" onclick="openMockModal()" class="px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Add practice test</button></div>
+          ${list.length ? `<ul class="divide-y divide-slate-800 border border-slate-800 rounded-xl">${list.map(t => { const a = mockAvg(t); return `<li class="px-3 py-2 flex flex-wrap items-center gap-2">
+              <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-white">${esc(t.subject)}</span><span class="block text-xs text-slate-400">${esc(t.date ? dayLabel(t.date) : 'No date')} · out of ${esc(String(t.max))} · ${a.n} marked${a.avg != null ? ` · average ${a.avg}%` : ''}</span></span>
+              <button type="button" onclick="openMockModal('${esc(t.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Marks</button>
+              <button type="button" onclick="deleteMockTest('${esc(t.id)}')" class="px-3 py-1.5 text-xs font-bold border border-rose-900/60 text-rose-300 rounded-lg">Delete</button></li>`; }).join('')}</ul>`
+            : '<p class="text-xs text-slate-500">No practice tests yet. Add one to record marks for drill, weapon training, map reading or a written paper.</p>'}
+        </div>`;
+    }
+    function openMockModal(id) {
+      if (!app?.can?.('requests')) return;
+      const t = id ? (app.state.mockTests || []).find(x => x.id === id) : null;
+      MOCK.editId = t ? t.id : null; MOCK.cert = t ? t.cert : CERTV.cert;
+      document.getElementById('mockModalHeading').textContent = t ? 'Practice test marks' : 'Add practice test';
+      document.getElementById('mockModalKicker').textContent = `'${MOCK.cert}' certificate, ${yearLabel(certConfig()[MOCK.cert].year).toLowerCase()}`;
+      document.getElementById('mockSubject').innerHTML = MOCK_SUBJECTS.map(x => `<option ${t?.subject === x ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('');
+      document.getElementById('mockDate').value = t?.date || ymd(new Date());
+      document.getElementById('mockMax').value = t?.max || 50;
+      document.getElementById('mockError').classList.add('hidden');
+      const esc = escapeHtml, year = certConfig()[MOCK.cert].year;
+      const cadets = (cfState().cadets || []).filter(c => c.year === year || (t && t.marks && c.id in t.marks))
+        .sort((a, b) => (COMPANY_ORDER[a.company] ?? 3) - (COMPANY_ORDER[b.company] ?? 3) || a.name.localeCompare(b.name));
+      document.getElementById('mockList').innerHTML = cadets.map(c => `<li class="px-3 py-2 flex items-center gap-3"><label class="flex-1 text-sm text-slate-200" for="mk-${esc(c.id)}">${esc(c.rank || 'CDT')} ${esc(c.name)} <span class="text-xs text-slate-500">${esc(c.company || '')}</span></label>
+          <input id="mk-${esc(c.id)}" data-mock-cid="${esc(c.id)}" type="number" inputmode="decimal" min="0" step="0.5" value="${t && t.marks && c.id in t.marks ? esc(String(t.marks[c.id])) : ''}" class="w-20 px-2 py-2 bg-slate-950 border border-slate-700 text-white rounded-lg text-sm text-right"
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); const n = this.closest('li').nextElementSibling?.querySelector('input'); if (n) n.focus(); }"></li>`).join('')
+        || `<li class="p-4 text-center text-xs text-slate-500">No ${esc(yearLabel(year).toLowerCase())} cadets on the roster.</li>`;
+      document.getElementById('mockModal').classList.remove('hidden');
+    }
+    function saveMockTest() {
+      if (!app?.can?.('requests')) return;
+      const err = document.getElementById('mockError'), fail = m => { err.textContent = m; err.classList.remove('hidden'); };
+      const subject = document.getElementById('mockSubject').value, date = document.getElementById('mockDate').value, max = Number(document.getElementById('mockMax').value);
+      if (!MOCK_SUBJECTS.includes(subject)) { fail('Pick the subject.'); return; }
+      if (!DAY_RE.test(date)) { fail('Pick the date of the test.'); return; }
+      if (!(max > 0 && max <= 500)) { fail('"Out of" must be a number from 1 to 500.'); return; }
+      const marks = {};
+      for (const el of document.querySelectorAll('#mockList [data-mock-cid]')) {
+        const raw = el.value.trim(); if (!raw) continue;
+        const v = Number(raw);
+        if (!Number.isFinite(v) || v < 0 || v > max) { el.focus(); fail(`Marks must be from 0 to ${max}.`); return; }
+        marks[el.dataset.mockCid] = Math.round(v * 2) / 2;
+      }
+      if (!Array.isArray(app.state.mockTests)) app.state.mockTests = [];
+      const data = { cert: MOCK.cert, subject, date, max, marks };
+      const old = MOCK.editId ? app.state.mockTests.find(x => x.id === MOCK.editId) : null;
+      if (MOCK.editId && !old) { fail('This test was deleted meanwhile.'); return; }
+      if (old) Object.assign(old, data, { at: Date.now(), by: app.authorName() });
+      else app.state.mockTests.push({ id: newId('mock'), ...data, at: Date.now(), by: app.authorName() });
+      app.logHistory('mock-saved', null, `Practice test for the '${MOCK.cert}' certificate: ${subject} on ${date}, ${Object.keys(marks).length} marked`);
+      app.saveStorage();
+      app.closeModal('mockModal');
+      renderCertCard();
+      app.showToast('Marks saved.');
+    }
+    function deleteMockTest(id) {
+      if (!app?.can?.('requests')) return;
+      const list = app.state.mockTests || [], t = list.find(x => x.id === id); if (!t) return;
+      const at = list.indexOf(t);
+      app.state.mockTests = list.filter(x => x.id !== id);
+      app.logHistory('mock-deleted', null, `Deleted practice test: ${t.subject} on ${t.date}`);
+      app.saveStorage(); renderCertCard();
+      app.showToast('Practice test deleted.', { undo: () => { app.state.mockTests = putBack(app.state.mockTests || [], t, at); app.saveStorage(); renderCertCard(); } });
+    }
+    /** On the profile: the cadet's own practice marks (shown to them and to sergeants and above). */
+    function cadetMockHtml(c, cert) {
+      if (!cert || !(app.myCadet()?.id === c.id || app.can('requests'))) return '';
+      const m = mockOf(c.id, cert); if (!m.list.length) return '';
+      const esc = escapeHtml;
+      return `<div class="mt-3"><p class="text-sm font-bold text-white">Practice tests <span class="text-xs font-normal text-slate-400">average ${m.avg}%</span></p>
+        <ul class="mt-1 space-y-1">${m.list.slice(0, 6).map(x => `<li class="text-sm text-slate-300">${esc(x.t.subject)} <b class="text-white font-mono-num">${esc(String(x.t.marks[c.id]))}/${esc(String(x.t.max))}</b> <span class="text-slate-500">(${x.pct}%) · ${esc(x.t.date ? dayLabel(x.t.date) : '')}</span></li>`).join('')}</ul></div>`;
+    }
     const CERTV = { open: false, cert: 'B' };
     function renderCertCard() {
+      renderFiringBoard();
       const host = document.getElementById('certCard');
       if (!host || !cfState() || !isVisible('directoryPage')) return;
       const esc = escapeHtml, cfg = certConfig(), admin = app.isAdmin();
@@ -12445,8 +12702,9 @@
         </div>
         ${list.length ? `<ul class="divide-y divide-slate-800 border border-slate-800 rounded-xl">${list.map(({ c, r }) => `<li class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <button type="button" onclick="openCadetProfile('${esc(c.id)}')" class="cf-name-link text-left text-sm text-white font-semibold">${esc(c.rank || 'CDT')} ${esc(c.name)} <span class="text-[11px] text-slate-500 font-normal">${esc(c.company || '')}</span></button>
-            <span class="text-[11px] ${r.result ? 'text-sky-300' : r.ready ? 'text-emerald-300' : 'text-amber-300'}">${r.result ? `Passed${r.result.grade ? ', grade ' + esc(r.result.grade) : ''}` : `${r.pct == null ? '–' : r.pct + '%'} · ${r.camps}/${rule.camps} camp${rule.camps === 1 ? '' : 's'}${r.ready ? ' · on track' : ''}`}</span></li>`).join('')}</ul>`
+            <span class="text-[11px] ${r.result ? 'text-sky-300' : r.ready ? 'text-emerald-300' : 'text-amber-300'}">${r.result ? `Passed${r.result.grade ? ', grade ' + esc(r.result.grade) : ''}` : `${r.pct == null ? '–' : r.pct + '%'} · ${r.camps}/${rule.camps} camp${rule.camps === 1 ? '' : 's'}${(m => m.avg != null ? ` · practice ${m.avg}%` : '')(mockOf(c.id, cert))}${r.ready ? ' · on track' : ''}`}</span></li>`).join('')}</ul>`
           : `<p class="text-xs text-slate-500">No ${esc(yearLabel(rule.year).toLowerCase())} cadets on the roster.</p>`}
+        ${mockTestsHtml(cert)}
         ${admin ? `<details ${CERTV.open ? 'open' : ''} ontoggle="CERTV.open = this.open"><summary class="cursor-pointer text-xs font-bold text-slate-400">Rules (administrator)</summary>
           <div class="mt-2 space-y-2">${CERTS.map(k => `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-300"><b class="w-6">'${k}'</b>
               <select id="certYear${k}" class="px-2 py-1.5 bg-slate-950 border border-slate-700 text-white rounded-lg text-xs">${YEARS.map(y => `<option value="${y}" ${cfg[k].year === y ? 'selected' : ''}>${esc(yearLabel(y))}</option>`).join('')}</select>
@@ -14457,6 +14715,11 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Who to ask', 'Your day on Home shows who to go to: your company\'s sergeant first for anything; the CQMS for uniform and admin; the CSM for drill and parade discipline; JUOs and SUOs only in an emergency or when a senior sends you.'],
         ['Rolling trophy', 'Home shows the rolling trophy: the points tally between Jessami, Kohima and Naushera for the tenure, and each event\'s result, winners and MVPs. All results lists every event and the top performers.'],
         ['Birthday', 'Open your profile and add your birthday (day and month only). Home shows birthdays on the day.'],
+        ['Bigger text', 'Account menu, Bigger text: makes all the writing on the site larger on this phone or computer. Tap it again to go back.'],
+        ['Camp papers', 'When adding or editing a camp, list the papers each cadet must hand in (for example consent form, medical certificate, camp fee). Open the camp on the Cadet Roster page and tap a paper when a cadet hands it in. Papers list (Excel) shows who still owes what. Cadets see what they still have to hand in on Home.'],
+        ['Firing progress', 'A cadet\'s profile shows their grouping over time: a line going down means a tighter grouping. Seniors who mark attendance see the best groupings of the last 6 months, company by company, on the Cadet Roster page.'],
+        ['Practice tests', 'Sergeants and above, Cadet Roster page, Certificate readiness: Add practice test records marks for drill, weapon training, map reading or a written paper. The average shows next to each cadet and on their profile.'],
+        ['Monthly report', 'On the 1st of each month the administrator gets the month before in numbers. Opening it shows the full unit report for that month, ready to print.'],
         ['Photo albums', 'Account menu, Photo albums: the photos of parades, camps, social service and rolling trophy events, as links to Google Drive or Google Photos.'],
         ['Social service hours', 'Your profile shows the social service you took part in and your hours. They are on your printed record too.'],
         ['Suggestion box', 'Account menu, Suggestion box. Send it with your name or without. The administrator can reply to named suggestions.'],

@@ -5157,3 +5157,152 @@ test('camp nominal roll: the picked cadets with S No, regimental number, rank, n
   assert.equal(await c.locator('#campsCard button:has-text("Nominal roll")').count(), 0);
   noErrors(a, c);
 }));
+
+test('camp papers: seniors tick what each cadet handed in; the cadet sees what is left on Home; papers list', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await a.route(/cdnjs\.cloudflare\.com/, r => r.abort());
+  const soon = await run(a, () => { const d = new Date(Date.now() + 10 * 86400000); return ymd(d); });
+  await run(a, () => {
+    app.state.camps = [{ id: 'camp-1', kind: 'CATC', name: 'Annual camp', start: '2027-01-05', end: '2027-01-14', cadetIds: ['cadet-2', 'cadet-3'], at: Date.now(), by: 'x' }];
+    app.saveStorage(); switchCadetFlowPage('directory');
+  });
+  await run(a, (soon) => { app.state.camps[0].start = soon; app.state.camps[0].end = soon; openCampModal('camp-1'); }, soon);
+  await a.fill('#campPapers', 'Consent form, Medical certificate, Consent form');
+  await a.click('#campModal button:has-text("Save camp")');
+  await flush(a);
+  const camp = () => db.row.state.camps.find(c => c.id === 'camp-1');
+  assert.deepEqual(camp().papers, [{ id: 'p1', name: 'Consent form' }, { id: 'p2', name: 'Medical certificate' }], 'repeated names once');
+  await run(a, () => { CAMP.open = 'camp-1'; renderCamps(); });
+  assert.match(await a.textContent('#campPapers-camp-1'), /0 of 2 have handed in everything/);
+  await a.click('#campPapers-camp-1 li:has-text("' + (await run(a, () => cadetById('cadet-2').name)) + '") button:has-text("Consent form")');
+  await flush(a);
+  assert.deepEqual(camp().handed, { 'cadet-2': ['p1'] });
+  // Editing the list keeps the ids of papers that keep their name
+  await run(a, () => openCampModal('camp-1'));
+  await a.fill('#campPapers', 'Medical certificate, Consent form, Camp fee');
+  await a.click('#campModal button:has-text("Save camp")');
+  await flush(a);
+  assert.deepEqual(camp().papers.map(p => p.id + ':' + p.name), ['p2:Medical certificate', 'p1:Consent form', 'p3:Camp fee']);
+  // The cadet sees on Home what is left
+  db.account('user-c', { cadetId: 'cadet-2' });
+  const c = await openAs(browser, db, 'user-c');
+  await c.waitForFunction(() => /Camp papers[\s\S]*2 to hand in[\s\S]*Medical certificate, Camp fee/.test(document.getElementById('myDay').textContent));
+  assert.equal(await c.locator('#campPapers-camp-1').count(), 0);
+  // Papers list
+  await run(a, () => { CAMP.open = 'camp-1'; renderCamps(); });
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#campsCard button:has-text("Papers list")')]);
+  const text = fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '');
+  assert.match(text, /Rank,Name,Company,Medical certificate,Consent form,Camp fee,Still to hand in/);
+  assert.match(text, /No,Yes,No,"?Medical certificate, Camp fee"?/);
+  noErrors(a, c);
+}));
+
+test('firing progress: grouping over time on the profile; best groupings by company for seniors', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await run(a, () => {
+    const day = 86400000, coy = cadetById('cadet-1').company;
+    app.state.parades = [1, 2, 3].map((n, i) => normalizeParades([{ id: 'pf' + n, kind: 'shooting', title: 'Firing', reportAt: Date.now() - (40 - i * 10) * day, scope: 'All', marks: { 'cadet-1': 'present' },
+      firing: { weapon: 'Air rifle', position: 'lying', results: { 'cadet-1': { cm: [6, 5, 3.5][i], position: 'lying', by: 'x', at: 1 } } } }])[0]);
+    app.saveStorage();
+    openCadetProfile('cadet-1');
+  });
+  await a.waitForSelector('#profileFiring figure svg');
+  assert.equal(await a.locator('#profileFiring svg circle').count(), 3);
+  assert.match(await a.textContent('#profileFiring figcaption'), /Latest 3.5 cm, 2.5 cm tighter than the first one shown/);
+  await run(a, () => { app.closeModal('profileModal'); switchCadetFlowPage('directory'); renderCertCard(); });
+  await a.waitForSelector('#firingBoard:not(.hidden)');
+  assert.match(await a.textContent('#firingBoard'), new RegExp((await run(a, () => cadetById('cadet-1').name)) + '\\s*3.5 cm'));
+  // A cadet below sergeant does not see the board
+  db.account('user-c', { cadetId: 'cadet-20' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => { switchCadetFlowPage('directory'); renderFiringBoard(); });
+  assert.equal(await c.isVisible('#firingBoard'), false);
+  noErrors(a, c);
+}));
+
+test('certificate practice tests: marks per cadet, average in readiness and on the profile', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await run(a, () => { app.updateCadetField('cadet-1', 'year', '2nd'); app.updateCadetField('cadet-2', 'year', '2nd'); switchCadetFlowPage('directory'); CERTV.cert = 'B'; renderCertCard(); });
+  await a.click('#certCard button:has-text("Add practice test")');
+  await a.selectOption('#mockSubject', 'Map reading');
+  await a.fill('#mockMax', '40');
+  await a.fill('#mk-cadet-1', '50');
+  await a.click('#mockModal button:has-text("Save marks")');
+  assert.match(await a.textContent('#mockError'), /from 0 to 40/);
+  await a.fill('#mk-cadet-1', '30');
+  await a.fill('#mk-cadet-2', '20');
+  await a.click('#mockModal button:has-text("Save marks")');
+  await flush(a);
+  const t = db.row.state.mockTests[0];
+  assert.deepEqual([t.cert, t.subject, t.max, t.marks], ['B', 'Map reading', 40, { 'cadet-1': 30, 'cadet-2': 20 }]);
+  assert.match(await a.textContent('#certCard'), /Map reading[\s\S]*2 marked · average 63%/);
+  assert.match(await a.textContent('#certCard'), /practice 75%/);
+  // The cadet sees their own marks on their profile
+  db.account('user-c', { cadetId: 'cadet-2' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => openCadetProfile('cadet-2'));
+  await c.waitForFunction(() => /Practice tests\s*average 50%[\s\S]*Map reading\s*20\/40/.test(document.getElementById('profileModal').textContent));
+  // Delete with Undo
+  await run(a, () => deleteMockTest(app.state.mockTests[0].id));
+  assert.equal(await run(a, () => app.state.mockTests.length), 0);
+  await a.click('#toast button:has-text("Undo")');
+  assert.equal(await run(a, () => app.state.mockTests.length), 1);
+  noErrors(a, c);
+}));
+
+test('monthly report: the administrator gets last month on the 1st from 9 am, once, and it opens the unit report', () => withBrowser(async browser => {
+  const rules = await import('../supabase/functions/cadetflow-api/rules.mjs');
+  const first = Date.UTC(2026, 11, 1, 4, 0); // 1 Dec, 9:30 in India
+  assert.equal(rules.monthToReport(first), '2026-11');
+  assert.equal(rules.monthToReport(Date.UTC(2026, 11, 1, 2, 0)), null, 'before 9 am');
+  assert.equal(rules.monthToReport(Date.UTC(2026, 11, 3, 10, 0)), '2026-11');
+  assert.equal(rules.monthToReport(Date.UTC(2026, 11, 4, 10, 0)), null, 'not after the 3rd');
+  assert.equal(rules.monthToReport(Date.UTC(2027, 0, 1, 6, 0)), '2026-12');
+  const cadets = [{ id: 'a', name: 'A', company: 'Jessami' }, { id: 'b', name: 'B', company: 'Kohima' }];
+  const nov = d => Date.UTC(2026, 10, d, 10, 0);
+  const parades = [5, 12, 19].map((d, i) => ({ id: 'p' + i, reportAt: nov(d), scope: 'All', marks: { a: 'present', b: i ? 'absent' : 'present' }, reports: [] }))
+    .concat([{ id: 'dec', reportAt: Date.UTC(2026, 11, 1, 2, 0), scope: 'All', marks: { a: 'absent' }, reports: [] }]);
+  const m = rules.monthSummary({ cadets, parades, camps: [{ id: 'k', start: '2026-11-20' }], service: [{ id: 's', date: '2026-11-02', hours: 2, cadetIds: ['a', 'b'] }] }, '2026-11');
+  assert.deepEqual(m, { month: '2026-11', parades: 3, pct: 67, byCompany: [{ company: 'Jessami', pct: 100 }, { company: 'Kohima', pct: 33 }], under: 1, camps: 1, hours: 4 });
+
+  const db = makeDb();
+  const admin = await openAs(browser, db, 'user-a');
+  await flush(admin);
+  device(db, 'user-a'); device(db, 'user-v');
+  const realNow = Date.now;
+  try {
+    Date.now = () => first;
+    db.row.state.parades = parades.map(p => ({ ...p, title: 'Drill', kind: 'drill', marks: { 'cadet-1': 'present' } }));
+    const r = await db.api(null, 'remind');
+    assert.equal(r.monthly, 1);
+    const sent = db.pushes.filter(p => p.payload.title === 'November 2026 in CadetFlow');
+    assert.deepEqual(sent.map(p => p.userId), ['user-a'], 'administrators only');
+    assert.equal(sent[0].payload.url, './?page=report-2026-11');
+    assert.equal((await db.api(null, 'remind')).monthly, 0, 'once a month');
+  } finally { Date.now = realNow; }
+  await run(admin, () => { PENDING_OPEN.page = 'report-2026-11'; openRequestedPage(); });
+  await admin.waitForSelector('#reportModal:not(.hidden)');
+  assert.match(await admin.textContent('#reportBody'), /Unit report: 2026-11-01 to 2026-11-30/);
+  noErrors(admin);
+}));
+
+test('bigger text: the account menu switch makes the writing larger and is remembered', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  const size = () => run(a, () => document.querySelector('#homeHeading').getBoundingClientRect().height);
+  const before = await size();
+  await run(a, () => toggleAccountMenu());
+  await a.click('#bigTextBtn');
+  assert.ok(await size() > before * 1.1);
+  assert.equal(await a.getAttribute('#bigTextBtn', 'aria-pressed'), 'true');
+  await a.reload();
+  await a.waitForFunction(() => typeof app !== 'undefined' && app && app.remoteReady === true);
+  assert.equal(await run(a, () => document.documentElement.classList.contains('big-text')), true);
+  assert.equal(await a.textContent('#bigTextState'), 'On');
+  await run(a, () => toggleBigText());
+  assert.equal(await size(), before);
+  noErrors(a);
+}));

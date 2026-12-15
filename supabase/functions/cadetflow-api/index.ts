@@ -97,7 +97,7 @@ import * as rules from "./rules.mjs";
 const { approvedReport, attendanceDrops, audienceText, can, cleanLink, requestsFor, SCOPE_DENIED, cleanQuestion, CUTOFF_MIN, equipmentOverdue, hasRefreshments, inParade, isLeaveRequest, istDay, istWeekday,
   noticeFor, nudgeTargets, requestNudgesDue, scheduledNoticesDue, volunteerFor, volunteerOpen, weekAhead,
   excusedFrom, messCallsDue, messCanDo, messLeadRank, messPerDay, messToRemind, paradeRecipients, paradesToRemind, payProofsToDelete, REMIND_BEFORE_MS, requestCleanup, requestsOpen, SEEN_ITEM, signupOpen, uniformKeyOf,
-  uniformAmount, uniformDeadlineDue, uniformLabelOf, uniformOwes, uniformReceiveBlock, uniformUnitOf, uniformUnpaidDue, UNIFORM_ITEMS, weekSummary, WEEKLY_HOUR } = rules;
+  uniformAmount, uniformDeadlineDue, uniformLabelOf, uniformOwes, uniformReceiveBlock, uniformUnitOf, uniformUnpaidDue, UNIFORM_ITEMS, weekSummary, monthToReport, monthSummary, monthName, WEEKLY_HOUR } = rules;
 
 const SITE = "https://pathakabhinav777.github.io/cadetmanagement/";
 const BUILD = "2026-11-14"; // shown in the administrator's System check
@@ -648,6 +648,20 @@ async function handle(req: Request, body: Obj): Promise<Response> {
       await tell(await adminPeople(), { title: "The week in CadetFlow", body: parts.join(" · "), tag: "weekly", url: "./?page=home" });
       weekly = 1;
     }
+    // 1st of the month from 9 am: last month in numbers for the administrator (opens the unit report for it).
+    let monthly = 0;
+    const reportMonth = monthToReport(now);
+    if (reportMonth && await claim("monthly:" + reportMonth)) {
+      const m = monthSummary(state, reportMonth);
+      const parts = [
+        `${m.parades} parade${m.parades === 1 ? "" : "s"}${m.pct != null ? `, attendance ${m.pct}%` : ""}${m.byCompany.length > 1 ? ` (${m.byCompany.map((x: Obj) => `${x.company} ${x.pct}%`).join(", ")})` : ""}`,
+        m.under ? `${m.under} cadet${m.under === 1 ? "" : "s"} under 75%` : "",
+        m.camps ? `${m.camps} camp${m.camps === 1 ? "" : "s"}` : "",
+        m.hours ? `${m.hours} hours of social service` : "",
+      ].filter(Boolean);
+      await tell(await adminPeople(), { title: `${monthName(reportMonth)} in CadetFlow`, body: parts.join(" · ") + ". Open for the full report.", tag: "monthly", url: `./?page=report-${reportMonth}` });
+      monthly = 1;
+    }
     // Notices posted for later, with Notify ticked: their time has come.
     let notices = 0;
     for (const n of scheduledNoticesDue(state.notices, now) as Obj[]) {
@@ -721,7 +735,7 @@ async function handle(req: Request, body: Obj): Promise<Response> {
     const { error: oldErr } = await db.from("cadetflow_inbox").delete().lt("created_at", new Date(now - INBOX_DAYS * 86400_000).toISOString());
     if (oldErr) console.error("inbox cleanup", oldErr.message);
     // Kept for the administrator's System check: when the reminders last ran (the job runs every 10 minutes).
-    const result = { parades, mess, calls, weekly, drops, overdue, notices, nudges, week, uniform };
+    const result = { parades, mess, calls, weekly, monthly, drops, overdue, notices, nudges, week, uniform };
     const { error: recErr } = await db.from("cadetflow_settings").upsert({ key: "remind", value: { at: new Date().toISOString(), ...result }, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (recErr) console.error("remind record", recErr.message);
     return json(result);
