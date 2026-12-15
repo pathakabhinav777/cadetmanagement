@@ -164,6 +164,38 @@
     .fixed.inset-0:not(.hidden) > div { animation: fxPop .34s var(--spring) both; }
     #toast { transition: transform .45s var(--spring), opacity .2s ease !important; }
 
+    /* ---------- Easier to read and reach (2026-12-15) ----------
+       Bigger small print and calmer grey, larger tap targets, and on phones Home starts with
+       what needs you today instead of the large CadetFlow title. Layout and the phone bar stay. */
+    :root { --muted: #A9B8CC; }
+    body { font-size: 16px; }
+    .text-xs { font-size: .8125rem !important; line-height: 1.35rem !important; }
+    .text-\[11px\], .text-\[10px\] { font-size: .78rem !important; }
+    .text-slate-500 { color: #8FA2BC !important; }
+    .text-slate-600 { color: #7A8DA8 !important; }
+    .md-k { font-size: .75rem; color: #9DB0C8; letter-spacing: .04em; }
+    .md-v { font-size: 1.1rem; }
+    .md-s { font-size: .875rem; line-height: 1.45; }
+    .md-card { padding: 1rem 1.1rem; }
+    .md-actions { gap: .5rem; margin-top: .75rem; }
+    .md-actions button { font-size: .9rem; padding: .6rem 1rem; min-height: 44px; border-radius: 10px; }
+    .md-actions button:first-child { background: var(--brass); border-color: var(--brass); color: #10151F; }
+    .md-actions button:first-child:hover { background: var(--brass-hi); }
+    .nb-actions { gap: .5rem 1.25rem; }
+    .nb-actions button, .nb-actions a { padding: .5rem 0; font-size: .875rem; }
+    .module-card.min-h-40 { min-height: 0 !important; padding: 1.25rem 1.25rem 1.35rem !important; }
+    .module-card strong { font-size: 1.35rem; }
+    #phoneNav button { font-size: 11px; min-height: 56px; }
+    :focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+    @media (max-width: 640px) {
+      .home-title { font-size: 2rem; letter-spacing: -0.03em; }
+      .home-lede { display: none; }
+      #homePage { padding-top: .75rem; }
+      .home-hello { font-size: 1rem; margin-bottom: .2rem; }
+      .tool-name { font-size: 1.5rem; }
+      .tool-desc { font-size: .9rem; }
+    }
+
     /* ---------- Phone layout (<=640px): bottom tab bar, sheet dialogs, card rows ---------- */
     #phoneNav { display: none; }
     #updateBanner { bottom: 1.25rem; }
