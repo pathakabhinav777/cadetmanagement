@@ -5,9 +5,10 @@
 // - Supabase (data and sign-in) is never cached.
 // - Shows notifications pushed by the Supabase function cadetflow-api; tapping one opens the
 //   parade (?parade=id) or page (?page=uniform) it is about.
-const VERSION = 'cadetflow-v7';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png', './icons/badge-96.png', './icons/emblem.png', './cadetflow.css'];
-const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const VERSION = 'cadetflow-v8';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png', './icons/badge-96.png', './icons/emblem.png', './cadetflow.css', './lib/supabase-2.121.0.js'];
+const SLOW_MS = 3000; // on a weak signal, show the saved page after this long instead of waiting for the network
+const CDN_HOSTS = ['cdn.sheetjs.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -27,17 +28,27 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    // Network first: fresh page when online, saved copy when offline. `no-cache` asks GitHub
-    // whether the page changed (cheap when it hasn't) instead of trusting its 10-minute cache.
-    event.respondWith(
-      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then(res => {
-          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true })
-          .then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
-    );
+    // Libraries carry their version in the name, so a saved copy never goes stale.
+    if (url.pathname.includes('/lib/')) {
+      event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+        return res;
+      })));
+      return;
+    }
+    // Network first: fresh page when online, saved copy when offline or when the network is slow (the
+    // answer still refreshes the saved copy). `no-cache` asks GitHub whether the page changed (cheap
+    // when it hasn't) instead of trusting its 10-minute cache.
+    const saved = () => caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+    const fresh = fetch(req.url, { method: req.method, cache: 'no-cache', credentials: 'same-origin' })
+      .then(async res => {
+        if (res.ok) { const c = await caches.open(VERSION); await c.put(req, res.clone()); }
+        return res;
+      });
+    event.waitUntil(fresh.catch(() => {}));
+    const slow = new Promise(resolve => setTimeout(resolve, SLOW_MS)).then(saved).then(hit => hit || fresh);
+    event.respondWith((req.mode === 'navigate' ? Promise.race([fresh, slow]) : fresh)
+      .catch(() => saved().then(hit => hit || Response.error())));
     return;
   }
 

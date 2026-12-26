@@ -22,7 +22,7 @@ const KEYS = {
   cadetflow_state: ['id'], cadetflow_profiles: ['user_id'], cadetflow_requests: ['id'], cadetflow_settings: ['key'],
   cadetflow_push_subscriptions: ['endpoint'], cadetflow_push_keys: ['id'], cadetflow_push_sent: ['parade_id'],
   cadetflow_seen: ['item', 'user_id'], cadetflow_answers: ['notice_id', 'user_id'], cadetflow_backups: ['id'],
-  cadetflow_quiz: ['id'], cadetflow_quiz_scores: ['id'], cadetflow_suggestions: ['id'], cadetflow_errors: ['id'], cadetflow_inbox: ['id'],
+  cadetflow_quiz: ['id'], cadetflow_quiz_scores: ['id'], cadetflow_suggestions: ['id'], cadetflow_errors: ['id'], cadetflow_inbox: ['id'], cadetflow_history: ['id'],
 };
 const UNIQUE = {
   cadetflow_profiles: [{ cols: ['cadet_id'], where: r => r.cadet_id != null && r.status !== 'rejected' }],
@@ -237,6 +237,15 @@ class Backend {
     this.writes++;
     if (this.autoNotify) this.pages.forEach(p => p.evaluate(() => window.__realtime && window.__realtime()).catch(() => {}));
   }
+  /** Same as the trigger cadetflow_state_history: every log entry goes to its table, the newest 60 stay. */
+  spillHistory(row) {
+    const all = row.state && Array.isArray(row.state.history) ? row.state.history : null;
+    if (!all) return;
+    const good = all.filter(h => h && typeof h === 'object' && h.id != null && Number.isFinite(h.at)).sort((a, b) => b.at - a.at);
+    const have = new Set(this.tables.cadetflow_history.map(h => h.id));
+    good.forEach(h => { if (!have.has(String(h.id))) { have.add(String(h.id)); this.tables.cadetflow_history.push({ id: String(h.id), at: h.at, action: h.action || '', cadet_id: h.cadetId ?? null, event_id: h.eventId ?? null, details: h.details || '', by_name: h.by ?? null }); } });
+    row.state.history = good.filter((h, i) => i < 60 || h.action === 'year-promoted');
+  }
   /** Full access (the server function). */
   exec(q) {
     const rows = this.tables[q.table];
@@ -274,6 +283,7 @@ class Backend {
       if (q.table === 'cadetflow_state') values.updated_at = this.stamp();
       for (const r of list) { const clash = this.clash(q.table, { ...r, ...values }, r); if (clash) return clash; }
       list.forEach(r => Object.assign(r, clone(values)));
+      if (q.table === 'cadetflow_state') list.forEach(r => this.spillHistory(r));
       if (list.length) this.changed(q.table);
       return q.returning ? this.finish(q, list) : { data: null, error: null };
     }
@@ -290,6 +300,7 @@ class Backend {
       if (q.op !== 'select') return denied(q.table);
       return this.exec({ ...q, filters: [...q.filters, ['eq', 'user_id', userId || '-']] }); // own row only
     }
+    if (q.table === 'cadetflow_history' && q.op === 'select') return this.accessOf(userId) ? this.exec(q) : this.finish(q, []);
     if (q.table === 'cadetflow_state') {
       const level = this.accessOf(userId);
       if (q.op === 'select') {

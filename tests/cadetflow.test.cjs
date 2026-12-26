@@ -2,7 +2,11 @@
 // Run:  npm install  &&  npm test
 // Each test opens the real page in headless Chromium with a fake Supabase backend that
 // several pages share, so two "editors" can be simulated saving at the same time.
-const { test } = require('node:test');
+const { test: nodeTest } = require('node:test');
+// TEST_PART=2/4 runs every fourth test starting at the second, so the parts can run side by side (npm run test:fast).
+const [PART, PARTS] = (process.env.TEST_PART || '1/1').split('/').map(Number);
+let testCount = 0;
+const test = (name, fn) => { if (testCount++ % PARTS === PART - 1) nodeTest(name, fn); };
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -32,10 +36,10 @@ async function openAs(browser, db, userId, { url = PAGE_URL, init, viewport, wai
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('dialog', d => d.accept());
   await page.addInitScript(u => { window.__testUser = u; }, userId ? { id: userId, email: db.users.get(userId)?.email || `${userId}@example.com` } : null);
-  await page.exposeFunction('__db', (q, uid) => db.clientExec(q, uid));
+  await page.exposeFunction('__db', (q, uid) => (page.noSignal ? { data: null, error: { message: 'TypeError: Failed to fetch' } } : db.clientExec(q, uid)));
   await page.exposeFunction('__auth', (op, args) => db.authCall(op, args));
   await page.exposeFunction('__fn', (name, body, uid) => db.callFunction(name, body, uid));
-  await page.route('**/supabase-js@2', r => r.fulfill({ contentType: 'application/javascript', body: STUB }));
+  await page.route(/\/lib\/supabase-[\d.]+\.js/, r => r.fulfill({ contentType: 'application/javascript', body: STUB }));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '' }));
   await page.goto(url);
   // Approved accounts wait for the shared data; anyone else for the sign-in screen.
@@ -3777,7 +3781,7 @@ test('attendance register for sergeants and POCs (Excel, or CSV without a connec
   assert.equal(await c.isVisible('#paradeListView button:has-text("Register")'), false);
 
   const g = await openAs(browser, db, 'user-g');
-  await g.route(/cdnjs\.cloudflare\.com/, r => r.abort());
+  await g.route(/cdn\.sheetjs\.com/, r => r.abort());
   await run(g, () => switchCadetFlowPage('parades'));
   await g.click('#paradeListView button:has-text("Register")');
   await g.waitForSelector('#registerPage .reg-table');
@@ -5131,7 +5135,7 @@ test('notification inbox: every notification is kept for its people for 30 days;
 test('camp nominal roll: the picked cadets with S No, regimental number, rank, name, company, year and wing', () => withBrowser(async browser => {
   const db = makeDb();
   const a = await openAs(browser, db, 'user-a');
-  await a.route(/cdnjs\.cloudflare\.com/, r => r.abort()); // offline: it falls back to CSV, which is easy to read here
+  await a.route(/cdn\.sheetjs\.com/, r => r.abort()); // offline: it falls back to CSV, which is easy to read here
   await run(a, () => {
     app.updateCadetField('cadet-3', 'regNo', 'NR22SDA100001');
     app.state.camps = [{ id: 'camp-1', kind: 'CATC', name: 'Annual camp', from: '2027-01-05', to: '2027-01-14', place: 'Camp site', cadetIds: ['cadet-3', 'cadet-1'], at: Date.now(), by: 'x' }];
@@ -5161,7 +5165,7 @@ test('camp nominal roll: the picked cadets with S No, regimental number, rank, n
 test('camp papers: seniors tick what each cadet handed in; the cadet sees what is left on Home; papers list', () => withBrowser(async browser => {
   const db = makeDb();
   const a = await openAs(browser, db, 'user-a');
-  await a.route(/cdnjs\.cloudflare\.com/, r => r.abort());
+  await a.route(/cdn\.sheetjs\.com/, r => r.abort());
   const soon = await run(a, () => { const d = new Date(Date.now() + 10 * 86400000); return ymd(d); });
   await run(a, () => {
     app.state.camps = [{ id: 'camp-1', kind: 'CATC', name: 'Annual camp', start: '2027-01-05', end: '2027-01-14', cadetIds: ['cadet-2', 'cadet-3'], at: Date.now(), by: 'x' }];
@@ -5304,5 +5308,118 @@ test('bigger text: the account menu switch makes the writing larger and is remem
   assert.equal(await a.textContent('#bigTextState'), 'On');
   await run(a, () => toggleBigText());
   assert.equal(await size(), before);
+  noErrors(a);
+}));
+
+// ==================== 2026-12-26: safe offline attendance, activity log table, smarter attendance ====================
+/** What supabase-js leaves in the browser for a person who is signed in. */
+const keepSignIn = (page, id) => run(page, id => localStorage.setItem('sb-fyezdsvrlbbqrepbxcuj-auth-token', JSON.stringify({ refresh_token: 'r', user: { id, email: id + '@example.com' } })), id);
+const readyAgain = page => page.waitForFunction(() => typeof app !== 'undefined' && app && app.remoteReady === true);
+
+test('attendance marked with no signal survives closing the app, and is merged with what others saved meanwhile', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await pastParade(a, 'off-1', 0.01, {});
+  await flush(a);
+  const b = await openAs(browser, db, 'user-b');
+  a.noSignal = true;
+  await run(a, () => { setParadeMark('off-1', 'cadet-1', 'present'); setParadeMark('off-1', 'cadet-2', 'absent'); setParadeMark('off-1', 'cadet-3', 'late'); });
+  await flush(a);
+  assert.equal(await a.textContent('#netStatus'), '3 to send');
+  assert.equal(await a.isVisible('#netStatus'), true);
+  await a.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await run(a, () => { document.body.classList.add('is-offline'); const wide = document.querySelector('header').scrollWidth > innerWidth + 1; document.body.classList.remove('is-offline'); return wide; }), false, 'the header still fits a phone');
+  await run(b, () => setParadeMark('off-1', 'cadet-4', 'present'));
+  await flush(b);
+  // The app is closed and opened again, with a connection
+  a.noSignal = false;
+  await a.reload(); await readyAgain(a); await flush(a);
+  assert.deepEqual(db.row.state.parades.find(p => p.id === 'off-1').marks, { 'cadet-1': 'present', 'cadet-2': 'absent', 'cadet-3': 'late', 'cadet-4': 'present' });
+  assert.equal(await run(a, () => localStorage.getItem('cadetflow_unsent_user-a')), null, 'nothing left waiting');
+  assert.equal(await a.isVisible('#netStatus'), false);
+  noErrors(a, b);
+}));
+
+test('opened with no signal and an expired sign-in: the data stays, marks are kept, and they are sent on reconnecting', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  await pastParade(a, 'off-2', 0.01, {});
+  await flush(a); await keepSignIn(a, 'user-a');
+  a.noSignal = true;
+  // supabase-js reports "no session" at the start when it cannot renew the sign-in
+  await a.addInitScript(() => { if (sessionStorage.getItem('back')) return; localStorage.setItem('__stub_session', 'null'); sessionStorage.setItem('back', '1'); });
+  await a.reload();
+  await a.waitForFunction(() => typeof app !== 'undefined' && app?.user?.id === 'user-a');
+  assert.equal(await gateView(a), '', 'not sent to the sign-in screen');
+  await run(a, () => { setParadeMark('off-2', 'cadet-1', 'present'); setParadeMark('off-2', 'cadet-2', 'present'); });
+  assert.equal(await a.textContent('#netStatus'), '2 to send');
+  // Closed and opened once more without a signal: still there, and one more is added to them
+  await run(a, () => sessionStorage.clear()); await a.reload();
+  await a.waitForFunction(() => typeof app !== 'undefined' && app?.user?.id === 'user-a');
+  await run(a, () => setParadeMark('off-2', 'cadet-3', 'absent'));
+  assert.equal(await a.textContent('#netStatus'), '3 to send');
+  a.noSignal = false;
+  await run(a, () => { window.__renewed({ id: 'user-a', email: 'a@example.com' }); return app.reconnect(); });
+  await readyAgain(a); await flush(a);
+  assert.deepEqual(db.row.state.parades.find(p => p.id === 'off-2').marks, { 'cadet-1': 'present', 'cadet-2': 'present', 'cadet-3': 'absent' });
+  // A real sign-out (supabase-js removed the sign-in) still locks the site and empties the device
+  await run(a, () => { localStorage.removeItem('sb-fyezdsvrlbbqrepbxcuj-auth-token'); return app.refreshAuthAndState(null); });
+  assert.equal(await gateView(a), 'signin');
+  assert.equal(await run(a, () => localStorage.getItem('cadetflow_ncc_user_37_roster_v3_dark_dl')), null);
+  noErrors(a);
+}));
+
+test('unsent changes: a refused one is not sent for ever, and signing out with some waiting asks first', () => withBrowser(async browser => {
+  const db = makeDb();
+  const seed = await openAs(browser, db, 'user-a'); await flush(seed);
+  db.setRank('cadet-3', 'SGT'); db.account('user-c', { cadetId: 'cadet-3' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => { app.lockedKeys = () => []; app.state.cadets[0].name = 'Changed'; app.saveStorage(); });
+  await flush(c);
+  assert.equal(await run(c, () => localStorage.getItem('cadetflow_unsent_user-c')), null);
+  await c.reload(); await readyAgain(c);
+  c.noSignal = true;
+  await run(c, () => { app.state.notices.push({ id: 'n-off', text: 'Hi', at: Date.now(), by: 'x' }); app.saveStorage(); });
+  await flush(c);
+  c.removeAllListeners('dialog'); let asked = ''; c.on('dialog', d => { asked = d.message(); d.dismiss(); });
+  await run(c, () => app.signOut());
+  assert.match(asked, /1 change has not been sent yet/);
+  assert.equal(await gateView(c), '', 'still signed in');
+  noErrors(c);
+}));
+
+test('activity log: the shared data keeps the newest 60, the page and exports read the rest from the table', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a'); await flush(a);
+  await run(a, () => { const t = Date.now(); app.state.history = Array.from({ length: 1300 }, (_, i) => ({ id: 'h' + i, at: t - i * 60000, action: i === 1200 ? 'year-promoted' : 'notice-posted', details: 'Entry ' + i, by: 'x' })); app.saveStorage(); });
+  await flush(a);
+  assert.equal(db.row.state.history.length, 61, 'newest 60 and the last new academic year');
+  assert.ok(db.tables.cadetflow_history.length >= 1300);
+  await a.reload(); await readyAgain(a);
+  await run(a, () => switchCadetFlowPage('activity'));
+  await a.waitForFunction(() => /of 1001\./.test(document.getElementById('actList').textContent));
+  await a.fill('#actSearch', 'Entry 1250');
+  await a.click('#actList button:has-text("Look in older entries")');
+  await a.waitForFunction(() => /Entry 1250/.test(document.getElementById('actList').textContent));
+  await run(a, () => { ACT.older = new Map(); ACT.oldest = Infinity; ACT.more = true; });
+  const [dl] = await Promise.all([a.waitForEvent('download'), run(a, () => app.exportHistoryCSV())]);
+  assert.ok(fs.readFileSync(await dl.path(), 'utf8').split('\r\n').length > 1300);
+  db.account('user-p', { status: 'pending' });
+  assert.deepEqual(db.clientExec({ table: 'cadetflow_history', op: 'select', cols: 'id', filters: [] }, 'user-p').data, []);
+  noErrors(a);
+}));
+
+test('smarter attendance: one miss from 75%, turnout by type and day, and likely turnout', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  // cadet-1: 3 of 4 (75%, 60% after a miss). cadet-2: 4 of 4. cadet-3: 1 of 4.
+  for (let i = 0; i < 4; i++) await pastParade(a, 'sm' + i, 7 * (i + 1), { 'cadet-1': i ? 'present' : 'absent', 'cadet-2': 'present', 'cadet-3': i ? 'absent' : 'present' });
+  assert.deepEqual(await run(a, () => atRiskCadets().map(x => [x.c.id, x.now, x.then, x.missed])), [['cadet-1', 75, 60, 1]]);
+  await run(a, () => { switchCadetFlowPage('register'); setRegisterView('trends'); });
+  assert.match(await a.textContent('#riskCard'), /75% now, 60% after one more miss · missed 1 of the last 3/);
+  assert.match(await a.textContent('#turnoutCard'), /Drill 4 parades\s*67%/);
+  // Unit 8 of 12; each cadet's own record pulled towards it: 0.72 + 0.89 + 0.39 = 2.0 of 3
+  assert.deepEqual(await run(a, () => likelyTurnout({ id: 'next', reportAt: Date.now() + 86400000, scope: 'All', cadetIds: ['cadet-1', 'cadet-2', 'cadet-3'], marks: {}, reports: [] })), { likely: 2, of: 3 });
+  assert.equal(await run(a, () => oneMissFrom75(3, 3)), false);
   noErrors(a);
 }));

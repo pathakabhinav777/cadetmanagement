@@ -4,6 +4,7 @@
   "description": "CadetFlow NCC cadet management site (index.html) and its automated tests.",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/cadetflow.test.cjs",
+    "test:fast": "node tools/test_fast.mjs",
     "build:css": "node tools/build_css.mjs"
   },
   "devDependencies": {

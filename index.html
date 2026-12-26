@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <script>try { if (localStorage.getItem('cf-text') === 'big') document.documentElement.classList.add('big-text'); } catch (_) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- What this page may load and talk to. A new outside address (library, picture, server) has to be added here. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.sheetjs.com https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fyezdsvrlbbqrepbxcuj.supabase.co; connect-src 'self' https://fyezdsvrlbbqrepbxcuj.supabase.co wss://fyezdsvrlbbqrepbxcuj.supabase.co https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>CadetFlow | NCC Roster</title>
   <meta name="description" content="NCC cadet management for Jessami, Kohima and Naushera companies.">
   <meta name="theme-color" content="#0C1626">
@@ -14,7 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="CadetFlow">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="lib/supabase-2.121.0.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet">
@@ -270,7 +272,9 @@
     .net-pill { display: none; align-items: center; gap: .4rem; padding: .3rem .6rem; font-size: 11px; font-weight: 560; color: #E8C9A0;
       border: 1px solid rgba(201,154,53,.4); background: rgba(201,154,53,.08); border-radius: 999px; white-space: nowrap; }
     .net-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
-    body.is-offline .net-pill { display: inline-flex; }
+    body.is-offline .net-pill, body.has-unsent .net-pill { display: inline-flex; }
+    .net-pill { white-space: nowrap; }
+    @media (max-width: 640px) { .net-word { display: none; } body.is-offline .brand-word, body.has-unsent .brand-word { display: none; } }
 
     /* Notification inbox */
     .inbox-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brass); color: #1C1A0C; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -513,6 +517,8 @@
     .pay-bar .bar-fill { flex: none; }
     .pay-bar .bar-fill:nth-child(2) { animation-delay: .35s; } .pay-bar .bar-fill:nth-child(3) { animation-delay: .6s; }
 
+    .turn-bar { height: 8px; margin-top: 5px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+    .turn-bar i { display: block; height: 100%; border-radius: 4px; background: var(--sky); }
     /* Activity log */
     .act-day { position: sticky; top: 64px; z-index: 2; padding: .5rem 0; font-size: .85rem; font-weight: 600; color: var(--ink); background: linear-gradient(var(--navy) 70%, transparent); }
     .act-day span { margin-left: .35rem; font-weight: 500; color: #6B7F9C; }
@@ -784,7 +790,7 @@
         <img src="icons/emblem.png" width="40" height="44" alt="National Cadet Corps emblem" class="w-10 h-11 object-contain" />
         <div>
           <div class="flex items-center gap-1.5">
-            <h1 class="font-extrabold text-white text-sm sm:text-base tracking-tight leading-tight">CadetFlow</h1>
+            <h1 class="brand-word font-extrabold text-white text-sm sm:text-base tracking-tight leading-tight">CadetFlow</h1>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/10 text-amber-400 border border-amber-400/20 font-mono-num" id="headerCadetCount">37 Cadets</span>
           </div>
           <p id="headerSub" class="text-[11px] text-slate-400 leading-none mt-0.5">Jessami • Kohima • Naushera</p>
@@ -3147,6 +3153,12 @@
 
       saveStorage() {
         const snapshot = this.serializableState();
+        // No connection since the app was opened: remember what the shared data was before this change.
+        if (!this.remoteReady && this.user && this.canEdit()) {
+          let before = this.syncBase;
+          if (!before) { try { before = JSON.parse(localStorage.getItem(this.storageKey) || 'null'); } catch (e) {} }
+          this.keepUnsent(before, snapshot);
+        }
         try { localStorage.setItem(this.storageKey, JSON.stringify(snapshot)); } catch (e) {}
         // Local cache remains useful, but only approved editors can write to the shared database.
         if (this.remoteReady && this.canEdit()) this.queueRemoteSave();
@@ -3187,12 +3199,15 @@
           this.supabase.auth.onAuthStateChange((event, session) => {
             // Token refreshes happen roughly hourly and on tab focus. Reloading the shared
             // state then would throw away an editor's unsynced change, so only keep the session.
-            if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.user?.id && session.user.id === this.user?.id) {
+            if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.user?.id && session.user.id === this.user?.id && this.remoteReady) {
               this.session = session; this.user = session.user;
               return;
             }
             setTimeout(() => { if (this.supabase) this.refreshAuthAndState(session); }, 0);
           });
+          // Opened without a connection: supabase-js takes half a minute to give up. Start with what is here.
+          if (navigator.onLine === false) this.continueOffline();
+          setInterval(() => { if (document.visibilityState === 'visible') this.reconnect(); }, 15000);
           
         } catch (error) {
           this.remoteReady = false;
@@ -3205,6 +3220,7 @@
 
       async refreshAuthAndState(session) {
         if (!this.supabase) return;
+        if (!session && this.continueOffline()) return;
         const previousUserId = this.user?.id || null;
         this.session = session || null;
         this.user = session?.user || null;
@@ -3248,10 +3264,30 @@
         loadRequests();
       }
 
+      /**
+       * Without a connection supabase-js cannot renew an hour-old sign-in and reports "no session", although the
+       * person never signed out (it keeps the sign-in in this browser; a real sign-out or a refused renewal removes
+       * it). Go on with the account and data this device last had; reconnect() loads the rest later.
+       */
+      continueOffline() {
+        const user = storedSessionUser(), cached = readAccessCache();
+        if (!user || cached?.userId !== user.id || cached.profile?.status !== 'approved' || GATE.mustSetPassword || GATE.linkError) return false;
+        if (this.user && this.user.id !== user.id) return false;
+        this.user = user;
+        this.profile = cached.profile;
+        this.authChecked = true;
+        document.body.classList.remove('locked');
+        this.applyAccessUI();
+        this.showUnsent();
+        this.renderAll();
+        return true;
+      }
+
       /** Show the sign-in screen (view: see renderGate) and keep nothing of CadetFlow on this device. */
       lockOut(view) {
         this.stopLiveSync();
         this.remoteReady = false;
+        if (['pending', 'rejected'].includes(view)) this.clearUnsent();
         if (view !== 'offline') this.forgetLocalData();
         if (view === 'signin') { this.profile = null; clearAccessCache(); }
         document.body.classList.add('locked');
@@ -3268,6 +3304,7 @@
         this.syncBase = null; this.remoteVersion = null; this.hasUnsyncedChanges = false; this.localSeedState = null;
         if (!this.state.cadets.length && !this.state.events.length && !(this.state.parades || []).length) return;
         this.applyState({ cadets: [], events: [], activeEventId: null, history: [], duties: [], uniform: [], uniformPrices: [], parades: [] });
+        ACT.older = new Map(); ACT.oldest = Infinity; ACT.more = true; ACT.failed = false;
         REQ.list = []; REQ.at = 0; ACC.list = null; ACC.import = null; ACC.results = null; UPAY.info = null; UPAY.draft = null; UPAY.skip.clear();
         document.querySelectorAll('.fixed.inset-0:not(#gate)').forEach(m => m.classList.add('hidden'));
         this.rerenderAfterRemote();
@@ -3289,11 +3326,20 @@
           if (remote && Array.isArray(remote.cadets) && Array.isArray(remote.events) && remote.events.length > 0) {
             // Keep the task this person was looking at; which task is open is a per-device choice.
             const keepActive = this.state.activeEventId;
-            this.applyState({ ...cloneData(remote), activeEventId: keepActive });
+            // Changes this person made here that never reached the server: put them on top of what it has now.
+            const unsent = this.readUnsent();
+            const start = unsent ? mergeSharedState(unsent.base, unsent.local, remote) : cloneData(remote);
+            this.applyState({ ...start, activeEventId: keepActive });
             this.syncBase = cloneData(remote);
             this.remoteVersion = result.data.updated_at ?? null;
             this.applyAccessUI();
             this.remoteReady = true;
+            if (unsent) {
+              if (this.canEdit() && !stateEqual(this.savePayload(), this.syncBase)) {
+                this.sendFailed = true; this.showUnsent(); // still waiting, until the save below gets through
+                this.queueRemoteSave();
+              } else { this.sendFailed = false; this.applyState({ ...cloneData(remote), activeEventId: keepActive }); this.clearUnsent(); }
+            }
             this.saveLocalCacheOnly();
             this.rerenderAfterRemote();
             this.applyAccessUI();
@@ -3399,8 +3445,54 @@
         return run;
       }
 
+      // Changes not on the server yet are also kept in this browser (one record per account): the shared
+      // data they were made on (base) and the data with them (local). If the app is closed before they are
+      // sent, loadSharedState merges them into whatever the server has by then.
+      unsentKey(userId = this.user?.id) { return `cadetflow_unsent_${userId}`; }
+      readUnsent() {
+        try { const v = JSON.parse(localStorage.getItem(this.unsentKey()) || 'null'); return v?.base && v?.local ? v : null; } catch (e) { return null; }
+      }
+      keepUnsent(base, local) {
+        if (!this.user) return;
+        const kept = this.remoteReady ? null : this.readUnsent();
+        const rec = { base: kept?.base || base, local, at: Date.now() };
+        if (!rec.base) return;
+        try { localStorage.setItem(this.unsentKey(), JSON.stringify(rec)); } catch (e) { console.warn('CadetFlow: no room to keep unsent changes.', e); }
+        this.unsentCount = null;
+        if (!this.remoteReady || this.sendFailed) this.showUnsent();
+      }
+      clearUnsent() {
+        if (this.user) { try { localStorage.removeItem(this.unsentKey()); } catch (e) {} }
+        const sent = this.sendFailed ? this.unsentCount : 0;
+        this.sendFailed = false; this.unsentCount = 0;
+        this.showUnsent();
+        if (sent) this.showToast(`Sent ${sent} change${sent === 1 ? '' : 's'} made while the connection was down.`);
+      }
+      /** The label in the header: offline, and how many changes wait on this device. */
+      showUnsent() {
+        const rec = this.sendFailed || !this.remoteReady ? this.readUnsent() : null;
+        this.unsentCount = rec ? countChanges(rec.base, rec.local) : 0;
+        const n = this.unsentCount, offline = navigator.onLine === false;
+        document.body.classList.toggle('has-unsent', n > 0);
+        const el = document.getElementById('netStatus');
+        if (el) el.innerHTML = n ? `${offline ? '<span class="net-word">Offline ·</span> ' : ''}${n} to send` : 'Offline';
+      }
+
+      /** The app was opened without a connection, or lost it while loading: try again to load the shared data. */
+      async reconnect() {
+        if (this.reconnecting || this.remoteReady || !this.supabase || !this.user || navigator.onLine === false) return;
+        this.reconnecting = true;
+        try {
+          const { data } = await this.supabase.auth.getSession();
+          if (data?.session && !this.remoteReady) await this.refreshAuthAndState(data.session);
+        } catch (e) { console.warn('CadetFlow reconnect:', e); }
+        finally { this.reconnecting = false; }
+      }
+
       queueRemoteSave() {
         this.hasUnsyncedChanges = true;
+        this.saveRefused = false;
+        if (this.canEdit() && this.syncBase) this.keepUnsent(this.syncBase, this.serializableState());
         if (this.canEdit()) document.body.classList.add('is-syncing');
         clearTimeout(this.remoteSaveTimer);
         this.remoteSaveTimer = setTimeout(() => this.flushRemoteSave(), 500);
@@ -3420,7 +3512,7 @@
           try {
             for (let attempt = 0; attempt < 5; attempt++) {
               const payload = this.savePayload();
-              if (this.syncBase && stateEqual(payload, this.syncBase)) { this.hasUnsyncedChanges = false; return; }
+              if (this.syncBase && stateEqual(payload, this.syncBase)) { this.hasUnsyncedChanges = false; this.clearUnsent(); return; }
               let query = this.supabase
                 .from('cadetflow_state')
                 .update({ state: payload, updated_at: new Date().toISOString(), updated_by: this.user.id })
@@ -3432,6 +3524,7 @@
                 this.syncBase = payload;
                 this.remoteVersion = data.updated_at ?? null;
                 this.hasUnsyncedChanges = !stateEqual(this.savePayload(), payload);
+                if (!this.hasUnsyncedChanges) this.clearUnsent();
                 this.setAccessUI(this.isAdmin() ? 'Administrator' : 'Senior access', 'All changes are saved to the shared roster.');
                 return;
               }
@@ -3442,7 +3535,15 @@
           } catch (error) {
             console.error('CadetFlow save failed:', error);
             this.setAccessUI('Save failed', 'Your latest change may not have synced. Check your connection and Supabase policies.');
-            this.showToast(navigator.onLine === false ? 'You are offline. Your change is kept here and syncs when you are back online.' : 'Could not sync changes to the shared database.');
+            if (error?.code === '42501') {
+              // The database does not allow this change, so sending it again later would never work.
+              this.saveRefused = true; this.clearUnsent();
+              this.showToast('Could not sync changes to the shared database.');
+              return;
+            }
+            const first = !this.sendFailed;
+            this.sendFailed = true; this.showUnsent();
+            if (first) this.showToast(navigator.onLine === false ? 'You are offline. Changes are kept on this device and sent when you are back online.' : 'Could not send your change yet. It is kept on this device and sent again by itself.');
           }
       }
 
@@ -3532,7 +3633,11 @@
         } catch (e) { console.warn('CadetFlow realtime unavailable; using polling.', e); }
         // Fallback: check every 20 s while the tab is visible, and whenever it regains focus.
         clearInterval(this.pollTimer);
-        this.pollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.refreshFromRemote(); }, 20000);
+        this.pollTimer = setInterval(() => {
+          if (document.visibilityState !== 'visible') return;
+          this.refreshFromRemote();
+          if (this.sendFailed && this.hasUnsyncedChanges && !this.saveRefused && navigator.onLine !== false) this.flushRemoteSave();
+        }, 20000);
         if (!this.visibilityHooked) {
           this.visibilityHooked = true;
           document.addEventListener('visibilitychange', () => {
@@ -3591,9 +3696,12 @@
       async signOut() {
         if (!this.supabase) return;
         if (this.remoteSaveTimer || this.hasUnsyncedChanges) { try { await this.flushRemoteSave(); } catch (e) {} }
+        const waiting = this.saveRefused ? null : this.readUnsent(), n = waiting ? countChanges(waiting.base, waiting.local) : 0;
+        if (n && !(await askConfirm(`${n} change${n === 1 ? ' has' : 's have'} not been sent yet. Signing out now loses ${n === 1 ? 'it' : 'them'}. Wait for the connection first if you can.`, { ok: 'Sign out anyway', danger: true }))) return;
         await forgetThisDevice(); // no more notifications for this person on this device
         const { error } = await this.supabase.auth.signOut();
         if (error) { this.showToast('Could not sign out.'); return; }
+        this.sendFailed = false; this.clearUnsent();
         clearAccessCache();
         this.showToast('Signed out.');
       }
@@ -5846,8 +5954,9 @@
         this.state.history = this.state.history.slice(0, 3000);
       }
 
-      backupAllData() {
-        const payload = { app: 'CadetFlow', schemaVersion: 2, exportedAt: new Date().toISOString(), cadets: this.state.cadets, events: this.state.events, activeEventId: this.state.activeEventId, history: this.state.history || [], duties: this.state.duties || [], uniform: this.state.uniform || [], uniformPrices: this.state.uniformPrices || [], parades: this.state.parades || [], ...extraLists(this.state) };
+      async backupAllData() {
+        await loadWholeLog();
+        const payload = { app: 'CadetFlow', schemaVersion: 2, exportedAt: new Date().toISOString(), cadets: this.state.cadets, events: this.state.events, activeEventId: this.state.activeEventId, history: wholeLog(), duties: this.state.duties || [], uniform: this.state.uniform || [], uniformPrices: this.state.uniformPrices || [], parades: this.state.parades || [], ...extraLists(this.state) };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob); const a = document.createElement('a');
         a.href = url; a.download = `CadetFlow_Backup_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -5921,8 +6030,9 @@
         document.getElementById('historyModal').classList.remove('hidden');
       }
 
-      exportHistoryCSV() {
-        const rows = [['Timestamp','Action','Cadet ID','Task ID','Details'], ...(this.state.history || []).map(h => [this.formatDate(h.at), h.action || '', h.cadetId || '', h.eventId || '', h.details || ''])];
+      async exportHistoryCSV() {
+        await loadWholeLog();
+        const rows = [['Timestamp','Action','Cadet ID','Task ID','Details'], ...wholeLog().map(h => [this.formatDate(h.at), h.action || '', h.cadetId || '', h.eventId || '', h.details || ''])];
         const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
         const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=url; a.download='CadetFlow_History.csv'; a.click(); URL.revokeObjectURL(url);
       }
@@ -6203,6 +6313,24 @@
       merged.events = (merged.events || []).map(ev => normalizeEvent(ev));
       Object.assign(merged, extraLists(merged));
       return merged;
+    }
+    /** How many changes a person would say they made between two states: each attendance mark, else each item. */
+    function countChanges(base, local) {
+      let n = 0;
+      const lists = ['cadets', 'events', 'duties', 'uniform', 'uniformPrices', 'parades', ...EXTRA_LISTS];
+      lists.forEach(k => {
+        const b = new Map((base?.[k] || []).map(x => [x.id, x])), l = new Map((local?.[k] || []).map(x => [x.id, x]));
+        new Set([...b.keys(), ...l.keys()]).forEach(id => {
+          const x = b.get(id), y = l.get(id);
+          if (deepEqual(x, y)) return;
+          if (k !== 'parades' || !x || !y) { n++; return; }
+          const marks = [...new Set([...Object.keys(x.marks || {}), ...Object.keys(y.marks || {})])]
+            .filter(c => x.marks?.[c] !== y.marks?.[c] || !deepEqual(x.permitted?.[c], y.permitted?.[c])).length;
+          n += marks || 1;
+        });
+      });
+      ['messConfig', 'certConfig'].forEach(k => { if (!deepEqual(base?.[k] || {}, local?.[k] || {})) n++; });
+      return n;
     }
     /** True when two saved states hold the same shared data (ignores which task is open). */
     function stateEqual(a, b) {
@@ -7282,6 +7410,7 @@
       if (PAR.coy !== 'all' && !companies.includes(PAR.coy)) PAR.coy = 'all';
       // ---- details: what every cadet needs at a glance; the rest sits behind "More"
       const upcomingPd = pd.reportAt > Date.now();
+      const likely = upcomingPd && app.can('attendance') ? likelyTurnout(pd) : null;
       const fact = (label, value, wide = false) => `<div class="par-fact ${wide ? 'sm:col-span-2' : ''}"><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
       const info = `
         <div><button type="button" onclick="closeParadeDetail()" class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200 rounded-xl">← All parades</button></div>
@@ -7306,6 +7435,7 @@
             </div>` : ''}
           <dl class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
             ${fact('Reporting', paradeClock(pd.reportAt))}${fact('Venue', pd.venue || 'Not set')}
+            ${likely ? fact('Likely to come', `About ${likely.likely} of ${likely.of}`) : ''}
             ${pd.dress ? fact('Turnout', pd.dress) : ''}${pd.kit ? fact('Bring', pd.kit) : ''}
           </dl>
           ${pd.venue ? `<a id="paradeDirections" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pd.venue)}" target="_blank" rel="noopener" class="inline-block text-xs font-bold text-sky-300 hover:text-sky-200 underline underline-offset-2">Directions to ${esc(pd.venue)}</a>` : ''}
@@ -10738,7 +10868,41 @@
     }
 
     // ---- Activity log page: the change history, searchable
-    const ACT = { limit: 80, kind: 'all' };
+    // The shared data keeps only the newest entries (the database trigger cadetflow_state_history moves every entry
+    // to the table cadetflow_history); older ones are read from there when this page or an export needs them.
+    const ACT = { limit: 80, kind: 'all', older: new Map(), oldest: Infinity, more: true, busy: false, failed: false };
+    const LOG_PAGE = 1000;
+    /** Entries on this device: the newest from the shared data plus whatever was read from the table. */
+    function wholeLog() {
+      const all = new Map(ACT.older);
+      (app?.state?.history || []).forEach(h => { if (h && h.id != null) all.set(String(h.id), h); });
+      return [...all.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
+    }
+    /** Read the next older part of the log from the table. */
+    async function loadOlderLog() {
+      if (ACT.busy || !ACT.more || !app?.supabase || !app.isApproved()) return;
+      ACT.busy = true;
+      try {
+        let q = app.supabase.from('cadetflow_history').select('id, at, action, cadet_id, event_id, details, by_name');
+        if (ACT.oldest !== Infinity) q = q.lte('at', ACT.oldest); // same moment again: entries can share it
+        const { data, error } = await q.order('at', { ascending: false }).limit(LOG_PAGE);
+        if (error) throw error;
+        const before = ACT.older.size;
+        (data || []).forEach(h => ACT.older.set(String(h.id), { id: h.id, at: Number(h.at), action: h.action || '', cadetId: h.cadet_id, eventId: h.event_id, details: h.details || '', by: h.by_name }));
+        if (data?.length) ACT.oldest = Number(data[data.length - 1].at);
+        ACT.more = (data || []).length === LOG_PAGE && ACT.older.size > before;
+        ACT.failed = false;
+      } catch (e) { ACT.failed = true; console.warn('CadetFlow activity log:', e); }
+      finally { ACT.busy = false; }
+    }
+    async function loadWholeLog() {
+      while (ACT.busy) await new Promise(r => setTimeout(r, 50));
+      ACT.failed = false;
+      while (ACT.more && !ACT.failed && navigator.onLine !== false && app?.supabase && app.isApproved()) await loadOlderLog();
+      if (ACT.more) app?.showToast?.('Older activity could not be read, so only the newest entries are included.');
+    }
+    /** Read more, then draw the page again. */
+    async function showOlderLog() { ACT.failed = false; const p = loadOlderLog(); renderActivityPage(); await p; if (!document.getElementById('activityPage').classList.contains('hidden')) renderActivityPage(); }
     const ACT_KINDS = [
       { key: 'all', label: 'Everything' },
       { key: 'task', label: 'Tasks' },
@@ -10767,7 +10931,8 @@
       const from = document.getElementById('actFrom').value, to = document.getElementById('actTo').value;
       const fromMs = from ? fromYmd(from).getTime() : -Infinity, toMs = to ? fromYmd(to).getTime() + 86400000 : Infinity;
       const tasks = new Map((app.state.events || []).map(ev => [ev.id, ev.title]));
-      const rows = (app.state.history || []).filter(h => h && h.at >= fromMs && h.at < toMs && (ACT.kind === 'all' || actKind(h.action) === ACT.kind))
+      if (ACT.oldest === Infinity && ACT.more && !ACT.busy && !ACT.failed) { showOlderLog(); return; }
+      const rows = wholeLog().filter(h => h && h.at >= fromMs && h.at < toMs && (ACT.kind === 'all' || actKind(h.action) === ACT.kind))
         .filter(h => !q || [h.details, h.by, h.action, h.cadetId ? cadetLabel(h.cadetId) : '', tasks.get(h.eventId) || ''].join(' ').toLowerCase().includes(q))
         .sort((a, b) => (b.at || 0) - (a.at || 0));
       const shown = rows.slice(0, ACT.limit);
@@ -10784,7 +10949,10 @@
           </li>`).join('')}</ol></div>`).join('') +
         `<p class="text-xs text-slate-500">Showing ${shown.length} of ${rows.length}.</p>` +
         (rows.length > shown.length ? '<button type="button" onclick="ACT.limit += 120; renderActivityPage()" class="px-4 py-2 text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 rounded-xl">Show more</button>' : '')
-        : '<p class="text-sm text-slate-500">Nothing matches.</p>';
+        : `<p class="text-sm text-slate-500">${ACT.busy ? 'Reading the log…' : 'Nothing matches.'}</p>`;
+      const olderMatters = ACT.more && ACT.oldest > fromMs && rows.length <= shown.length;
+      if (ACT.failed) host.insertAdjacentHTML('beforeend', '<p class="text-xs text-amber-300">Older entries could not be read. <button type="button" onclick="showOlderLog()" class="font-bold underline">Try again</button></p>');
+      else if (olderMatters) host.insertAdjacentHTML('beforeend', `<button type="button" onclick="showOlderLog()" ${ACT.busy ? 'disabled' : ''} class="px-4 py-2 text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 rounded-xl">${ACT.busy ? 'Reading…' : 'Look in older entries'}</button>`);
     }
 
     // ---- Reminders: the server sends parade reminders (2 hours before) and mess duty reminders
@@ -11023,12 +11191,14 @@
       const offline = navigator.onLine === false;
       document.body.classList.toggle('is-offline', offline);
       if (!announce || typeof app === 'undefined' || !app) return;
-      if (offline) app.showToast('You are offline. Changes are kept on this device until the connection is back.');
+      if (offline) app.showToast('You are offline. Changes are kept on this device and sent when the connection is back.');
       else {
         app.showToast('Back online.');
+        app.reconnect?.();
         app.refreshFromRemote?.();
         if (app.hasUnsyncedChanges) app.flushRemoteSave?.();
       }
+      app.showUnsent?.();
     }
     window.addEventListener('online', () => updateNetStatus(true));
     window.addEventListener('offline', () => updateNetStatus(true));
@@ -11093,6 +11263,13 @@
     const ACCESS_KEY = 'cadetflow_access_v1';
     function readAccessCache() { try { const v = JSON.parse(localStorage.getItem(ACCESS_KEY) || 'null'); return v && v.userId ? v : null; } catch (_) { return null; } }
     function writeAccessCache(userId, profile) { try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ userId, profile })); } catch (_) {} }
+    /** The person whose sign-in supabase-js still keeps in this browser, or null. */
+    function storedSessionUser() {
+      try {
+        const v = JSON.parse(localStorage.getItem(`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`) || 'null');
+        return v?.refresh_token && v.user?.id ? v.user : null;
+      } catch (_) { return null; }
+    }
     function clearAccessCache() { try { localStorage.removeItem(ACCESS_KEY); } catch (_) {} }
 
     /** Call the CadetFlow server function; throws with its message. */
@@ -11750,7 +11927,8 @@
       if (window.XLSX) return Promise.resolve();
       return new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        s.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT'; s.crossOrigin = 'anonymous';
         s.onload = resolve;
         s.onerror = () => reject(new Error('Could not load the Excel reader. Check the connection, or save the sheet as CSV and import that.'));
         document.head.appendChild(s);
@@ -12340,7 +12518,7 @@
         }
         // Attendance so far.
         const t = attendanceTally(me.id), pct = pctOf(t.attended, t.counted);
-        if (t.counted) cards.push(card('Your attendance', `${pct}%`, `${t.attended} of ${t.counted} parades${t.excused ? ` · ${t.excused} excused` : ''}${pct < 75 ? ` · below 75%, ${esc(needFor75Text(t))}` : ''}${attendanceStreak(me.id) >= 3 ? ` · ${attendanceStreak(me.id)} parades in a row` : ''}`, { go: `openCadetProfile('${esc(me.id)}')`, warn: pct < 75 }));
+        if (t.counted) cards.push(card('Your attendance', `${pct}%`, `${t.attended} of ${t.counted} parades${t.excused ? ` · ${t.excused} excused` : ''}${pct < 75 ? ` · below 75%, ${esc(needFor75Text(t))}` : oneMissFrom75(t.attended, t.counted) ? ` · missing the next one takes you to ${pctOf(t.attended, t.counted + 1)}%` : ''}${attendanceStreak(me.id) >= 3 ? ` · ${attendanceStreak(me.id)} parades in a row` : ''}`, { go: `openCadetProfile('${esc(me.id)}')`, warn: pct < 75 }));
         // Leave now or coming up, or waiting.
         const myLeave = leaveList().filter(l => l.cadetId === me.id && l.to >= today).sort((a, b) => a.from.localeCompare(b.from))[0];
         const waitingLeave = leaveRequests().filter(r => r.cadetId === me.id && r.status === 'pending');
@@ -13587,6 +13765,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       return new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.integrity = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'; s.crossOrigin = 'anonymous';
         s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; resolve(); };
         s.onerror = () => reject(new Error('Could not load the PDF reader. Check the connection, or paste the questions instead.'));
         document.head.appendChild(s);
@@ -13925,6 +14104,70 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       });
       return out.sort((a, b) => Number(b.serious) - Number(a.serious) || a.pct - b.pct);
     }
+    /** Counted marks by cadet, oldest first: Map id -> { c, list, a, n }. */
+    function marksByCadet() {
+      const by = new Map();
+      countedMarks(0).sort((x, y) => x.pd.reportAt - y.pd.reportAt).forEach(m => {
+        const t = by.get(m.c.id) || { c: m.c, list: [], a: 0, n: 0 };
+        t.list.push(m); t.n++; if (m.ok) t.a++;
+        by.set(m.c.id, t);
+      });
+      return by;
+    }
+    /** At 75% or more now, but below it after one more miss (from 3 counted parades). */
+    function oneMissFrom75(a, n) { return n >= 3 && a / n >= 0.75 && a / (n + 1) < 0.75; }
+    function atRiskCadets() {
+      return [...marksByCadet().values()].filter(t => oneMissFrom75(t.a, t.n))
+        .map(t => ({ c: t.c, now: pctOf(t.a, t.n), then: pctOf(t.a, t.n + 1), missed: t.list.slice(-3).filter(m => !m.ok).length }))
+        .sort((x, y) => y.missed - x.missed || x.now - y.now || x.c.name.localeCompare(y.c.name));
+    }
+    function copyAtRisk() {
+      const list = atRiskCadets(); if (!list.length) return;
+      app.copyToClipboard(`*One miss from going below 75%*\n` + list.map((x, i) => `${i + 1}. ${x.c.rank || 'CDT'} ${x.c.name} (${x.c.company}) – ${x.now}%, ${x.then}% if they miss the next one`).join('\n'), 'Copied the list');
+    }
+    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    /** Turnout grouped by something about the parade (its type, its weekday): only groups with 2 or more parades. */
+    function turnoutBy(keyOf) {
+      const by = new Map();
+      countedMarks(0).forEach(m => {
+        const k = keyOf(m.pd), t = by.get(k) || { k, a: 0, n: 0, parades: new Set() };
+        t.n++; if (m.ok) t.a++; t.parades.add(m.pd.id); by.set(k, t);
+      });
+      return [...by.values()].filter(t => t.parades.size >= 2).map(t => ({ label: t.k, pct: pctOf(t.a, t.n), parades: t.parades.size })).sort((x, y) => y.pct - x.pct);
+    }
+    /**
+     * How many are likely to come to an upcoming parade: each expected cadet's own attendance so far, pulled towards
+     * the unit's average while they have few parades. null until 3 parades have been marked.
+     */
+    function likelyTurnout(pd) {
+      const marks = countedMarks(0);
+      if (new Set(marks.map(m => m.pd.id)).size < 3) return null;
+      const unit = marks.filter(m => m.ok).length / marks.length, by = marksByCadet();
+      const coming = paradeCadets(pd).filter(c => paradeStatus(pd, c.id) !== 'excused');
+      if (!coming.length) return null;
+      const sum = coming.reduce((s, c) => { const t = by.get(c.id); return s + ((t?.a || 0) + 2 * unit) / ((t?.n || 0) + 2); }, 0);
+      return { likely: Math.round(sum), of: coming.length };
+    }
+    function smartAttendanceHtml() {
+      const esc = escapeHtml, risk = atRiskCadets();
+      const kindName = pd => PARADE_KINDS.find(k => k.key === pd.kind)?.label || 'Custom';
+      const groups = [['By type of parade', turnoutBy(kindName)], ['By day of the week', turnoutBy(pd => WEEKDAYS[new Date(pd.reportAt).getDay()])]].filter(g => g[1].length);
+      const bars = ([title, rows]) => `<div class="space-y-2"><h4 class="text-xs font-bold text-slate-300">${title}</h4><ul class="space-y-2">${rows.map(x => `<li>
+          <div class="flex justify-between gap-3 text-sm"><span class="text-slate-200">${esc(x.label)} <span class="text-xs text-slate-500">${x.parades} parades</span></span><b class="text-white">${x.pct}%</b></div>
+          <div class="turn-bar" aria-hidden="true"><i style="width:${x.pct}%"></i></div></li>`).join('')}</ul></div>`;
+      return `<div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-2" id="riskCard">
+            <div class="flex items-start justify-between gap-3"><h3 class="font-extrabold text-white">One miss from 75% <span class="text-sm text-slate-500 font-mono-num">${risk.length}</span></h3>
+              ${risk.length ? '<button type="button" onclick="copyAtRisk()" class="px-3 py-2 text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 rounded-xl">Copy list</button>' : ''}</div>
+            <p class="text-xs text-slate-400">Fine now, but missing the next parade takes them below 75%. Speak to them before it.</p>
+            ${risk.length ? `<ul class="divide-y divide-slate-800/70 max-h-96 overflow-y-auto">${risk.map(x => `<li class="py-2"><button type="button" onclick="openCadetProfile('${esc(x.c.id)}')" class="cf-name-link text-left text-sm font-semibold text-white">${esc(x.c.rank || 'CDT')} ${esc(x.c.name)}</button> <span class="text-[11px] text-slate-500">${esc(x.c.company)} · ${esc(yearLabel(x.c.year))}</span>
+              <p class="text-[11px] text-amber-300">${x.now}% now, ${x.then}% after one more miss${x.missed ? ` · missed ${x.missed} of the last 3` : ''}</p></li>`).join('')}</ul>` : '<p class="text-xs text-slate-500">Nobody right now.</p>'}
+          </div>
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-4" id="turnoutCard"><h3 class="font-extrabold text-white">When people come</h3>
+            ${groups.length ? groups.map(bars).join('') : '<p class="text-xs text-slate-500">Shows once two parades of the same type, or on the same day of the week, have been marked.</p>'}
+          </div>
+        </div>`;
+    }
     function renderTrends() {
       const host = document.getElementById('trendsBody'); if (!host || !cfState()) return;
       const esc = escapeHtml, d = TR.data = trendData();
@@ -13951,7 +14194,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
             ${slip.length ? `<ul class="divide-y divide-slate-800/70 max-h-96 overflow-y-auto">${slip.map(x => `<li class="py-2"><button type="button" onclick="openCadetProfile('${esc(x.c.id)}')" class="cf-name-link text-left text-sm font-semibold text-white">${esc(x.c.rank || 'CDT')} ${esc(x.c.name)}</button> <span class="text-[11px] text-slate-500">${esc(x.c.company)} · ${esc(yearLabel(x.c.year))}</span>
               <p class="text-[11px] ${x.serious ? 'text-rose-300' : 'text-amber-300'}">${x.reasons.map(esc).join(' · ')}</p></li>`).join('')}</ul>` : '<p class="text-xs text-slate-500">Nobody right now.</p>'}
           </div>
-        </div>`;
+        </div>` + smartAttendanceHtml();
     }
 
     // ---- Rank history (promotions). Rank changes on the roster add { id, from, to, at, by } to
@@ -14595,7 +14838,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         const r = await api('archive', { before });
         await app.refreshFromRemote();
         BK.list = (await api('backups')).backups || [];
-        app.showToast(`Archived ${r.parades} parades, ${r.tasks} tasks and ${r.history} activity entries.`);
+        app.showToast(`Archived ${r.parades} parades and ${r.tasks} tasks. The activity log is kept.`);
       } catch (e) { app.showToast(e.message || 'Could not archive.'); }
       finally { BK.busy = false; renderBackups(); }
     }
@@ -14649,12 +14892,13 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       sheets.push(['Past cadets', [['Rank', 'Name', 'Company', 'Year', 'Regimental no.'],
         ...(Array.isArray(st.alumni) ? st.alumni : []).map(c => [c.rank || 'CDT', c.name || '', c.company || '', c.year || '', c.regNo || ''])]]);
       sheets.push(['Activity', [['Date', 'Time', 'Kind', 'Details'],
-        ...(Array.isArray(st.history) ? st.history : []).map(h => [day(h.at), time(h.at), h.action || '', h.details || ''])]]);
+        ...wholeLog().map(h => [day(h.at), time(h.at), h.action || '', h.details || ''])]]);
       return sheets;
     }
     async function downloadEverythingExcel() {
       closeMemoryMenu();
       if (!app?.isAdmin?.()) { app?.showToast?.('Only the administrator can download everything.'); return; }
+      await loadWholeLog();
       const sheets = everythingSheets(), name = `cadetflow-records-${ymd(new Date())}`;
       try {
         await loadExcelReader();
@@ -14693,6 +14937,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
         ['Coming late or cannot come', 'Open the parade and tap I\'ll be late or I can\'t come. Write the reason and add a screenshot if you have one (ticket, medical paper). You can do this until 30 minutes before reporting time. A sergeant or above approves it or not, and you get a notification. A request that was not approved can be cleared from your view.'],
         ['Leave for several days', 'Parades page, Leave box, Ask for leave: pick the first and last day and write the reason. A sergeant or above decides it. Parades in those days count as excused, you get no parade reminders, and you are left out of mess duty. You can have 3 leave requests waiting at most.'],
         ['Attendance percentage', 'Your day and your profile show your attendance and, below 75%, how many parades in a row you need to get back to 75%. Excused parades and leave do not count against you. You are told if a parade takes you below 75%.'],
+        ['Who may drop below 75%', 'Sergeants and above: Attendance register, Trends. One miss from 75% lists cadets to speak to before the next parade, and When people come compares turnout by type of parade and day of the week. An upcoming parade shows how many are likely to come, once 3 parades have been marked.'],
         ['Add parades to your calendar', 'Parades page, My parades (calendar file), or on one parade, More, Add to calendar. The file works with Google Calendar and the phone\'s calendar and reminds you an hour before.'],
       ] },
       { id: 'mess', title: 'Refreshments returning duty', who: 'Cadets (rank CDT)', items: [
@@ -14777,7 +15022,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       ] },
       { id: 'trouble', title: 'Something not working?', who: 'Everyone', items: [
         ['The page looks old', 'Pull down at the top on a phone, or reload. When a new version is out, a banner offers Update.'],
-        ['Offline', 'The header shows Offline when there is no connection. Changes made meanwhile stay on the device and are saved when the connection is back.'],
+        ['Offline', 'You can open CadetFlow and mark attendance with no signal, on a phone you have already signed in on. The header shows Offline and how many changes are waiting, for example 3 to send. They stay on that phone even if you close the app, and are sent when you open it with a connection. Do not sign out before they are sent.'],
         ['No notifications', 'Turn them on again in the notifications box, and allow notifications for the browser or app in the phone settings. On iPhone, open CadetFlow from the Home Screen icon. Each phone or laptop must be turned on separately.'],
         ['Cannot sign in', 'Use Forgot password, then wait for the administrator\'s link. If your account is waiting for approval, the administrator has to approve it.'],
         ['Wrong name, rank or company', 'Ask the administrator: only they change the roster.'],
@@ -14808,7 +15053,11 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       await loadSystemCheck();
     }
     async function loadSystemCheck() {
-      try { SYS.data = await api('health'); SYS.error = ''; }
+      try {
+        SYS.data = await api('health'); SYS.error = '';
+        const { count } = await app.supabase.from('cadetflow_history').select('id', { count: 'exact', head: true });
+        if (count != null && SYS.data.state) SYS.data.state.history = count;
+      }
       catch (e) { SYS.error = /unknown action/i.test(e.message || '') ? 'The server does not have the system check yet.' : (e.message || 'Could not reach the server.'); }
       renderSystemCheck();
     }

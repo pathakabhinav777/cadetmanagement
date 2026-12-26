@@ -16,6 +16,7 @@
   const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(user)); } catch (_) {} };
   const emit = event => listeners.forEach(cb => setTimeout(() => cb(event, sessionOf(user)), 0));
   // Tests: what supabase-js sends by itself, e.g. SIGNED_IN again when a tab comes back into focus.
+  window.__renewed = u => { user = u; }; // the sign-in was renewed after a time without a connection
   window.__emitAuth = event => emit(event);
 
   const ready = (async () => {
@@ -42,6 +43,7 @@
       is(c, v) { q.filters.push(['is', c, v]); return b; },
       in(c, v) { q.filters.push(['in', c, v]); return b; },
       gte(c, v) { q.filters.push(['gte', c, v]); return b; },
+      lte(c, v) { q.filters.push(['lte', c, v]); return b; },
       order(c, o = {}) { q.order = [c, o.ascending !== false]; return b; },
       limit(n) { q.limit = n; return b; },
       maybeSingle() { q.single = 'maybe'; return run(); },
