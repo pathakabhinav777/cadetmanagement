@@ -239,3 +239,8 @@ To go back to the old public site, follow `supabase/launch/rollback_to_public_si
 - Content policy: the `Content-Security-Policy` meta tag in index.html lists every outside address the page may use. Add a new one there.
 - `sw.js` shows the saved page when the network takes over 3 s.
 - Tests: `npm run test:fast` runs the suite in 8 parts side by side (`TEST_PART=2/8`). GitHub runs them on every push (`.github/workflows/tests.yml`); GitHub Pages publishes without waiting for them, so still run them before pushing.
+
+## Company page (2026-12-26)
+- `#companyPage` (`switchCadetFlowPage('company')`, `openCompany(k)`, `renderCompanyPage`): one page per company, own company first (`coyPicked`). Opened from the Companies row on Home, the tab on laptops and quick find; not on the six-button phone bar.
+- Everything is worked out from the shared data and the requests list, nothing new is stored: `coyTurnout`, `coyTasks`, `coyNext` (`likelyTurnout(pd, company)`), `coyNeeds` ("Needs you now"), `coyRows` (cadet list, sorting, Excel).
+- Everyone approved sees totals. `attendance` power: who is below 75%, not coming, on leave, percentages in the list, Excel. `requests`: waiting requests (`requestsForCadet`). `canNominalRoll()`: camp papers. `uniform`: dues. "Copy summary" has totals only, no names.

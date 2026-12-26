@@ -517,6 +517,42 @@
     .pay-bar .bar-fill { flex: none; }
     .pay-bar .bar-fill:nth-child(2) { animation-delay: .35s; } .pay-bar .bar-fill:nth-child(3) { animation-delay: .6s; }
 
+    /* Company page */
+    .coy-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .coy-tabs button { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: #cbd5e1; font-weight: 800; font-size: 1rem; }
+    .coy-tabs button[aria-pressed="true"] { border-color: var(--brass); color: #fff; box-shadow: inset 0 -3px 0 var(--brass); }
+    .coy-btn { min-height: 44px; }
+    .coy-facts { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .coy-fact { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: rgb(15 23 42); }
+    .coy-fact span, .coy-fact small { display: block; font-size: .875rem; color: #a9b6c9; }
+    .coy-fact b { display: block; font-size: 1.75rem; line-height: 1.2; color: #fff; margin: .15rem 0; }
+    .coy-needs li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+    .coy-needs ul { margin-top: .75rem; }
+    .coy-needs li b { color: var(--brass-hi); font-size: 1rem; }
+    .coy-needs li small { display: block; color: #a9b6c9; font-size: .875rem; }
+    .coy-needs li button { flex-shrink: 0; }
+    .coy-list > li { padding: .75rem 0; border-top: 1px solid var(--line); }
+    .coy-list > li:first-child { border-top: 0; padding-top: 0; }
+    .coy-list small { font-size: .8125rem; }
+    .coy-table { width: 100%; font-size: .9375rem; }
+    .coy-table th, .coy-table td { text-align: right; padding: .3rem .4rem; color: #cbd5e1; font-weight: 600; }
+    .coy-table thead th { font-size: .8125rem; color: #a9b6c9; }
+    .coy-table th:first-child { text-align: left; }
+    .coy-table tbody tr { border-top: 1px solid var(--line); }
+    .coy-table tbody button { min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
+    .coy-table tbody i { width: 10px; height: 10px; border-radius: 3px; }
+    .coy-table .is-on th, .coy-table .is-on td { color: #fff; font-weight: 800; }
+    .coy-cadets { display: grid; gap: 0 2rem; }
+    .coy-cadets li { border-top: 1px solid var(--line); }
+    .coy-cadets button { width: 100%; min-height: 56px; padding: .6rem 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; }
+    .coy-cadets b { display: block; color: #fff; font-size: 1rem; }
+    .coy-cadets button:hover b { color: var(--brass-hi); }
+    .coy-cadets small { display: block; color: #a9b6c9; font-size: .875rem; }
+    .coy-cadets em { font-style: normal; font-weight: 800; color: #fff; }
+    @media (min-width: 768px) { .coy-cadets { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .coy-facts { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--line); border-radius: 16px; background: rgb(15 23 42); }
+      .coy-fact { display: grid; grid-template-columns: 1fr auto; align-items: center; border: 0; border-radius: 0; background: none; padding: .75rem 1rem; } .coy-fact + .coy-fact { border-top: 1px solid var(--line); }
+      .coy-fact b { grid-row: 1 / 3; grid-column: 2; font-size: 1.5rem; margin: 0; } .coy-fact span { color: #fff; font-weight: 700; font-size: 1rem; } }
     .turn-bar { height: 8px; margin-top: 5px; border-radius: 4px; background: var(--raised); overflow: hidden; }
     .turn-bar i { display: block; height: 100%; border-radius: 4px; background: var(--sky); }
     /* Activity log */
@@ -762,7 +798,7 @@
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=a232d7fc8c">
+  <link rel="stylesheet" href="cadetflow.css?v=08576e5d95">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
@@ -939,17 +975,22 @@
           <span class="tool-desc">Every cadet by company, year and wing.</span>
           <span class="tool-stat" id="homeStatRoster"><b>–</b><small>cadets</small></span>
         </button>
-        <button type="button" class="tool-row" style="--i:4" onclick="switchCadetFlowPage('uniform')" aria-label="Open Uniform requests">
+        <button type="button" class="tool-row" style="--i:4" onclick="switchCadetFlowPage('company')" aria-label="Open Companies">
+          <span class="tool-name">Companies</span>
+          <span class="tool-desc">Jessami, Kohima and Naushera: what needs doing, turnout, tasks and every cadet on one page.</span>
+          <span class="tool-stat" id="homeStatCompany"><b>3</b><small>companies</small></span>
+        </button>
+        <button type="button" class="tool-row" style="--i:5" onclick="switchCadetFlowPage('uniform')" aria-label="Open Uniform requests">
           <span class="tool-name">Uniform</span>
           <span class="tool-desc">Berets, DMS boots, hackles, badges and more. Ask any time; CQMS orders, you are told when to collect and what to pay.</span>
           <span class="tool-stat" id="homeStatUniform"><b>–</b><small>to order</small></span>
         </button>
-        <button type="button" class="tool-row" style="--i:5" onclick="switchCadetFlowPage('learn')" aria-label="Open Learn">
+        <button type="button" class="tool-row" style="--i:6" onclick="switchCadetFlowPage('learn')" aria-label="Open Learn">
           <span class="tool-name">Learn</span>
           <span class="tool-desc">Practice questions for the B and C certificates, and a library of study links.</span>
           <span class="tool-stat" id="homeStatLearn"><b>–</b><small>study links</small></span>
         </button>
-        <button type="button" class="tool-row admin-only" style="--i:6" onclick="switchCadetFlowPage('accounts')" aria-label="Open Accounts">
+        <button type="button" class="tool-row admin-only" style="--i:7" onclick="switchCadetFlowPage('accounts')" aria-label="Open Accounts">
           <span class="tool-name">Accounts</span>
           <span class="tool-desc">Approve new registrations, change roles, link accounts to cadets and reset passwords.</span>
           <span class="tool-stat" id="homeStatAccounts"><b>–</b><small>waiting for approval</small></span>
@@ -979,6 +1020,7 @@
       <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="paradeTab" aria-selected="false" onclick="switchCadetFlowPage('parades')">Parades</button>
       <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="availabilityTab" aria-selected="false" onclick="switchCadetFlowPage('availability')">Cadet Availability</button>
       <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="directoryTab" aria-selected="false" onclick="switchCadetFlowPage('directory')">Cadet Roster</button>
+      <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="companyTab" aria-selected="false" onclick="switchCadetFlowPage('company')">Companies</button>
       <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="uniformTab" aria-selected="false" onclick="switchCadetFlowPage('uniform')">Uniform</button>
       <button type="button" class="cf-page-tab px-4 py-2 border text-sm font-bold" id="learnTab" aria-selected="false" onclick="switchCadetFlowPage('learn')">Learn</button>
       <button type="button" class="cf-page-tab admin-only px-4 py-2 border text-sm font-bold" id="accountsTab" aria-selected="false" onclick="switchCadetFlowPage('accounts')">Accounts</button>
@@ -1682,6 +1724,21 @@
       <div id="accountsBody" class="space-y-4"></div>
     </section>
 
+    <section id="companyPage" class="hidden space-y-4" aria-labelledby="companyHeading">
+      <div class="coy-tabs" id="companyTabs" role="group" aria-label="Company">
+        <button type="button" data-coy="Jessami" onclick="pickCompany('Jessami')">Jessami</button>
+        <button type="button" data-coy="Kohima" onclick="pickCompany('Kohima')">Kohima</button>
+        <button type="button" data-coy="Naushera" onclick="pickCompany('Naushera')">Naushera</button>
+      </div>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 id="companyHeading" class="text-2xl sm:text-3xl font-black text-white">Company</h2><p id="companySub" class="text-sm text-slate-300 mt-1"></p></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copyCompanySummary()" class="coy-btn px-4 py-2 text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950">Copy summary</button>
+          <button type="button" id="companyExcel" onclick="downloadCompanyExcel()" class="coy-btn hidden px-4 py-2 text-sm font-bold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200">Download Excel</button>
+        </div>
+      </div>
+      <div id="companyBody" class="space-y-4"></div>
+    </section>
     <section id="learnPage" class="hidden space-y-4" aria-labelledby="learnHeading">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
         <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Certificates</p>
@@ -6581,10 +6638,13 @@
       const showAccounts = page === 'accounts';
       const showActivity = page === 'activity';
       const showLearn = page === 'learn';
+      const showCompany = page === 'company';
       const showHelp = page === 'help';
-      const showTasks = !isHome && !showAvailability && !showDirectory && !showUniform && !showParades && !showAccounts && !showActivity && !showRegister && !showLearn && !showHelp;
+      const showTasks = !isHome && !showAvailability && !showDirectory && !showUniform && !showParades && !showAccounts && !showActivity && !showRegister && !showLearn && !showHelp && !showCompany;
       document.getElementById('helpPage').classList.toggle('hidden', !showHelp);
       document.getElementById('learnPage').classList.toggle('hidden', !showLearn);
+      document.getElementById('companyPage').classList.toggle('hidden', !showCompany);
+      document.getElementById('companyTab').setAttribute('aria-selected', String(showCompany));
       document.getElementById('learnTab').setAttribute('aria-selected', String(showLearn));
       document.getElementById('activityPage').classList.toggle('hidden', !showActivity);
       document.getElementById('registerPage').classList.toggle('hidden', !showRegister);
@@ -6603,7 +6663,7 @@
       document.getElementById('rosterTab').setAttribute('aria-selected', String(showTasks));
       document.getElementById('availabilityTab').setAttribute('aria-selected', String(showAvailability));
       document.getElementById('directoryTab').setAttribute('aria-selected', String(showDirectory));
-      const navPage = isHome ? 'home' : showAvailability ? 'availability' : showDirectory ? 'directory' : showUniform ? 'uniform' : showParades || showRegister ? 'parades' : showAccounts ? 'accounts' : showActivity ? 'activity' : showLearn ? 'learn' : showHelp ? 'help' : 'roster';
+      const navPage = isHome ? 'home' : showAvailability ? 'availability' : showDirectory ? 'directory' : showUniform ? 'uniform' : showParades || showRegister ? 'parades' : showAccounts ? 'accounts' : showActivity ? 'activity' : showLearn ? 'learn' : showHelp ? 'help' : showCompany ? 'company' : 'roster';
       document.querySelectorAll('#phoneNav button').forEach(b => { if (b.dataset.page === navPage) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       if (showAvailability) renderAvailabilityResults();
       if (showDirectory) renderRosterDirectory();
@@ -6612,6 +6672,7 @@
       if (showActivity) renderActivityPage();
       if (showRegister) renderRegisterPage();
       if (showLearn) renderLearnPage();
+      if (showCompany) { renderCompanyPage(); loadRequests(); }
       if (showHelp) renderHelpPage();
       if (showAccounts) { renderAccountsPage(); loadAccounts(true); } // always fresh: someone may have just registered
       if (showTasks) { document.getElementById('rosterPage').classList.remove('hidden'); showTaskMasterSection('home'); renderOngoingTasks(); }
@@ -7101,7 +7162,7 @@
       if (!force && Date.now() - REQ.at < 20000) return Promise.resolve();
       REQ.loading = api('requests').then(r => { REQ.list = Array.isArray(r.requests) ? r.requests : []; })
         .catch(e => console.warn('CadetFlow requests:', e))
-        .finally(() => { REQ.at = Date.now(); REQ.loading = null; renderParadePage(); });
+        .finally(() => { REQ.at = Date.now(); REQ.loading = null; renderParadePage(); renderCompanyPage(); });
       return REQ.loading;
     }
     function paradeRequests(paradeId) { return REQ.list.filter(r => r.paradeId === paradeId); }
@@ -9825,7 +9886,7 @@
     }
     {
       const switchPage = switchCadetFlowPage;
-      const ORDER = ['home', 'roster', 'parades', 'register', 'availability', 'uniform', 'learn', 'directory', 'activity', 'accounts', 'help'];
+      const ORDER = ['home', 'roster', 'parades', 'register', 'availability', 'uniform', 'learn', 'directory', 'company', 'activity', 'accounts', 'help'];
       let current = 'home';
       switchCadetFlowPage = function (page) {
         const from = ORDER.indexOf(current), to = ORDER.indexOf(page);
@@ -9888,6 +9949,7 @@
       if (isVisible('directoryPage')) { renderCamps(); renderServiceCard(); renderAlumni(); }
       if (isVisible('paradePage')) renderMessCard();
       if (isVisible('activityPage')) renderActivityPage();
+      renderCompanyPage();
       if (isVisible('uniformPage')) renderUniPaySummary();
       if (isVisible('paradePage')) renderParadeCalendar();
     }
@@ -11301,7 +11363,7 @@
       if (typeof app === 'undefined' || !app || !app.isApproved()) return;
       const page = PENDING_OPEN.page, parade = PENDING_OPEN.parade;
       PENDING_OPEN.page = PENDING_OPEN.parade = null;
-      if (['parades', 'uniform', 'accounts', 'availability', 'directory', 'roster', 'learn', 'help', 'home'].includes(page)) switchCadetFlowPage(page);
+      if (['parades', 'uniform', 'accounts', 'availability', 'directory', 'company', 'roster', 'learn', 'help', 'home'].includes(page)) switchCadetFlowPage(page);
       if (parade) openParadeFromNotification(parade);
       const rm = /^report-(\d{4})-(\d{2})$/.exec(page || '');
       if (rm && app.can('requests')) {
@@ -12405,7 +12467,7 @@
     const QF = { q: '', sel: 0, items: [] };
     const QF_PAGES = [
       ['home', 'Home'], ['roster', 'Task Master'], ['parades', 'Parades'], ['availability', 'Cadet Availability'],
-      ['directory', 'Cadet Roster'], ['uniform', 'Uniform'], ['activity', 'Activity log'], ['learn', 'Learn: practice questions and study links'],
+      ['directory', 'Cadet Roster'], ['company', 'Companies'], ['uniform', 'Uniform'], ['activity', 'Activity log'], ['learn', 'Learn: practice questions and study links'],
       ['help', 'Help: how to use CadetFlow'],
     ];
     function quickFindAllowed() { return !document.body.classList.contains('locked') && !!app?.isApproved?.(); }
@@ -14139,11 +14201,11 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
      * How many are likely to come to an upcoming parade: each expected cadet's own attendance so far, pulled towards
      * the unit's average while they have few parades. null until 3 parades have been marked.
      */
-    function likelyTurnout(pd) {
+    function likelyTurnout(pd, company = '') {
       const marks = countedMarks(0);
       if (new Set(marks.map(m => m.pd.id)).size < 3) return null;
       const unit = marks.filter(m => m.ok).length / marks.length, by = marksByCadet();
-      const coming = paradeCadets(pd).filter(c => paradeStatus(pd, c.id) !== 'excused');
+      const coming = paradeCadets(pd).filter(c => (!company || c.company === company) && paradeStatus(pd, c.id) !== 'excused');
       if (!coming.length) return null;
       const sum = coming.reduce((s, c) => { const t = by.get(c.id); return s + ((t?.a || 0) + 2 * unit) / ((t?.n || 0) + 2); }, 0);
       return { likely: Math.round(sum), of: coming.length };
@@ -14923,8 +14985,192 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
     }
 
     // ---- Help page: short answers for every part of the site, by who can do it.
+    // ==================== COMPANY PAGE ====================
+    // One page per company: what needs doing, the next parade, turnout, tasks, camps and every cadet.
+    // Everyone sees the totals. Names with low attendance need `attendance` power, requests need `requests`
+    // (requestsForCadet), dues need `uniform`, camp papers need canNominalRoll().
+    const COY = { k: '', sort: 'attention', all: false };
+    const DAY_MS = 86400000;
+    function coyPicked() {
+      if (TROPHY_COYS.includes(COY.k)) return COY.k;
+      const mine = app?.myCadet?.()?.company;
+      let last = ''; try { last = localStorage.getItem('cf-company') || ''; } catch (_) {}
+      return TROPHY_COYS.includes(mine) ? mine : TROPHY_COYS.includes(last) ? last : TROPHY_COYS[0];
+    }
+    function pickCompany(k) {
+      if (!TROPHY_COYS.includes(k)) return;
+      COY.k = k; COY.all = false;
+      try { localStorage.setItem('cf-company', k); } catch (_) {}
+      renderCompanyPage();
+    }
+    function openCompany(k) { pickCompany(k); switchCadetFlowPage('company'); }
+    function coyCadets(k) { return (cfState()?.cadets || []).filter(c => c.company === k); }
+    /** Active tasks this company has cadets in: how many are done, and who is not. */
+    function coyTasks(k) {
+      return (cfState()?.events || []).filter(ev => !ev.archived).map(ev => {
+        const list = app.eventCadets(ev).filter(c => c.company === k);
+        const st = list.map(c => app.cadetStatus(c.id, ev));
+        const done = st.filter(s => s === 'done').length, counted = st.filter(s => s !== 'excused').length;
+        return { ev, list, done, counted, pending: list.filter((c, i) => st[i] === 'pending') };
+      }).filter(t => t.list.length).sort((a, b) => (toTime(a.ev.deadline) ?? Infinity) - (toTime(b.ev.deadline) ?? Infinity));
+    }
+    /** Turnout of a company, parade by parade (marked ones only), newest first, with the whole unit's beside it. */
+    function coyTurnout(k) {
+      const by = new Map();
+      countedMarks(0).forEach(m => {
+        const t = by.get(m.pd.id) || { pd: m.pd, a: 0, n: 0, ua: 0, un: 0 };
+        t.un++; if (m.ok) t.ua++;
+        if (m.c.company === k) { t.n++; if (m.ok) t.a++; }
+        by.set(m.pd.id, t);
+      });
+      const list = [...by.values()].filter(t => t.n).sort((x, y) => y.pd.reportAt - x.pd.reportAt);
+      const sum = (l, f) => l.reduce((s, t) => s + t[f], 0);
+      const recent = list.slice(0, 3), before = list.slice(3, 6);
+      return { list, pct: pctOf(sum(list, 'a'), sum(list, 'n')),
+        change: recent.length === 3 && before.length === 3 ? pctOf(sum(recent, 'a'), sum(recent, 'n')) - pctOf(sum(before, 'a'), sum(before, 'n')) : null };
+    }
+    /** What a senior of this company should act on now. Each: { n, text, sub, go, label }. */
+    function coyNeeds(k) {
+      const out = [], ids = new Set(coyCadets(k).map(c => c.id)), now = Date.now(), today = ymd(new Date());
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      if (app.can('attendance')) {
+        paradeList().filter(pd => pd.reportAt <= now && pd.reportAt > now - 14 * DAY_MS).forEach(pd => {
+          const exp = paradeCadets(pd).filter(c => ids.has(c.id)), left = exp.filter(c => paradeStatus(pd, c.id) === 'unmarked').length;
+          if (left) out.push({ text: `${plural(left, 'cadet', 'cadets')} not marked`, sub: `${pd.title}, ${paradeDay(pd.reportAt)}`, label: 'Mark attendance', go: `switchCadetFlowPage('parades'); openParadeDetail('${escapeHtml(pd.id)}')` });
+        });
+      }
+      if (app.can('requests')) {
+        const wait = REQ.list.filter(r => r.status === 'pending' && ids.has(r.cadetId) && requestsForCadet(r.cadetId) && (r.kind === 'leave' || (findParade(r.paradeId)?.reportAt || 0) + 3 * 3600000 >= now));
+        if (wait.length) out.push({ text: `${plural(wait.length, 'request', 'requests')} waiting`, sub: [...new Set(wait.map(r => cadetLabel(r.cadetId)))].slice(0, 3).join(', '), label: 'Decide', go: 'openRequestsDialog()' });
+      }
+      if (canNominalRoll()) {
+        campList().filter(c => (c.end || c.start || '') >= today && campPapers(c).length).forEach(c => {
+          const owe = (c.cadetIds || []).filter(id => ids.has(id) && campHanded(c, id).length < campPapers(c).length);
+          if (owe.length) out.push({ text: `${plural(owe.length, 'cadet owes', 'cadets owe')} camp papers`, sub: campTitle(c), label: 'Open camp', go: `CAMP.open = '${escapeHtml(c.id)}'; switchCadetFlowPage('directory'); document.getElementById('campsCard').scrollIntoView()` });
+        });
+      }
+      if (app.can('uniform')) {
+        const owe = uniformOwing(uniformRequests().filter(r => ids.has(r.cadetId))), sum = owe.reduce((s, r) => s + (uniformCost(r) || 0), 0);
+        if (owe.length) out.push({ text: `${rupees(sum)} uniform dues`, sub: plural(new Set(owe.map(r => r.cadetId)).size, 'cadet', 'cadets'), label: 'Open Uniform', go: "switchCadetFlowPage('uniform')" });
+      }
+      return out;
+    }
+    /** Every cadet of the company with the figures the list, the Excel file and the sorting use. */
+    function coyRows(k) {
+      const marks = marksByCadet(), tasks = coyTasks(k), today = ymd(new Date());
+      return coyCadets(k).map(c => {
+        const t = marks.get(c.id) || { a: 0, n: 0 };
+        return { c, a: t.a, n: t.n, pct: pctOf(t.a, t.n), low: t.n >= 3 && t.a / t.n < 0.75, risk: oneMissFrom75(t.a, t.n),
+          pending: tasks.filter(x => x.pending.some(p => p.id === c.id)).map(x => x.ev.title), leave: leaveOnDate(c.id, today) };
+      });
+    }
+    function coySorted(rows, sort) {
+      const name = (x, y) => x.c.name.localeCompare(y.c.name);
+      if (sort === 'name') return rows.slice().sort(name);
+      if (sort === 'rank') return rows.slice().sort((x, y) => RANKS.indexOf(y.c.rank || 'CDT') - RANKS.indexOf(x.c.rank || 'CDT') || name(x, y));
+      const weight = r => (app.can('attendance') ? (r.low ? 200 - r.pct : r.risk ? 50 : 0) : 0) + r.pending.length * 10;
+      return rows.slice().sort((x, y) => weight(y) - weight(x) || name(x, y));
+    }
+    function copyCompanyPending(id) {
+      const k = coyPicked(), t = coyTasks(k).find(x => x.ev.id === id); if (!t) return;
+      const { message, pending } = app.buildPendingMessage(t.list, t.ev);
+      app.copyToClipboard(`*${t.ev.title}* (${k})\n${message}`, `Copied ${pending} pending from ${k}`);
+    }
+    function openCompanyTask(id) { switchCadetFlowPage('roster'); app.switchEvent(id); showTaskMasterSection('workspace'); }
+    /** The company's position as a message to paste in its WhatsApp group (totals only, no names with low attendance). */
+    function companySummaryText(k) {
+      const t = coyTurnout(k), tasks = coyTasks(k), next = coyNext(k), lines = [`*${k} company*, ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`, `Strength: ${coyCadets(k).length}`];
+      if (t.pct != null) lines.push(`Attendance: ${t.pct}%${t.list.length > 1 ? `, last parade ${pctOf(t.list[0].a, t.list[0].n)}%` : ''}`);
+      if (next) lines.push(`Next parade: ${next.pd.title}, ${paradeDay(next.pd.reportAt)} ${paradeClock(next.pd.reportAt)}${next.pd.venue ? `, ${next.pd.venue}` : ''}`);
+      if (tasks.length) lines.push('', '*Tasks*', ...tasks.map(x => `${x.ev.title}: ${x.done} of ${x.counted} done`));
+      return lines.join('\n');
+    }
+    function copyCompanySummary() { const k = coyPicked(); app.copyToClipboard(companySummaryText(k), `Copied the ${k} summary`); }
+    async function downloadCompanyExcel() {
+      if (!app.can('attendance')) return;
+      const k = coyPicked(), rows = coySorted(coyRows(k), 'rank');
+      await saveRowsAsExcel([[`${k} company`], [`Saved ${paradeDay(Date.now())}`], [],
+        ['S No', 'Regimental No', 'Rank', 'Name', 'Year', 'Wing', 'Parades attended', 'Parades counted', 'Attendance %', 'Pending tasks', 'On leave today'],
+        ...rows.map((r, i) => [i + 1, r.c.regNo || '', r.c.rank || 'CDT', r.c.name, r.c.year || '', r.c.wing || '', r.a, r.n, r.pct ?? '', r.pending.join(', '), r.leave ? leaveRange(r.leave) : ''])],
+        `${k.toLowerCase()}-company-${ymd(new Date())}`, k, [6, 18, 8, 28, 8, 8, 16, 16, 14, 40, 18], `${k} saved.`);
+    }
+    /** The next parade this company is expected at: who is out, who is late, and how many are likely to come. */
+    function coyNext(k) {
+      const pd = paradeList().filter(p => p.reportAt >= Date.now()).sort((a, b) => a.reportAt - b.reportAt).find(p => paradeCadets(p).some(c => c.company === k));
+      if (!pd) return null;
+      const exp = paradeCadets(pd).filter(c => c.company === k);
+      return { pd, exp, out: exp.filter(c => paradeStatus(pd, c.id) === 'excused'), late: exp.filter(c => paradeReportOf(pd, c.id)?.kind === 'late'), likely: likelyTurnout(pd, k) };
+    }
+    function renderCompanyPage() {
+      const host = document.getElementById('companyBody');
+      if (!host || !cfState() || !isVisible('companyPage')) return;
+      const esc = escapeHtml, k = coyPicked(), sees = app.can('attendance');
+      const cadets = coyCadets(k), turn = coyTurnout(k), tasks = coyTasks(k), next = coyNext(k), needs = coyNeeds(k), pts = trophyTotals();
+      const card = 'bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5';
+      const btn = 'coy-btn px-3 py-2 text-sm font-bold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200';
+      const count = f => cadets.filter(f).length;
+      document.querySelectorAll('#companyTabs [data-coy]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coy === k)));
+      document.getElementById('companyHeading').textContent = `${k} company`;
+      const years = YEARS.map(y => [y, count(c => c.year === y)]).filter(x => x[1]).map(([y, n]) => `${n} in ${y} year`);
+      document.getElementById('companySub').textContent = [`${cadets.length} cadets`, `${count(c => c.wing === 'SD')} SD, ${count(c => c.wing === 'SW')} SW`, ...years].join(' · ');
+      document.getElementById('companyExcel').classList.toggle('hidden', !sees);
+
+      const totalDone = tasks.reduce((s, t) => s + t.done, 0), totalCounted = tasks.reduce((s, t) => s + t.counted, 0);
+      const rank = TROPHY_COYS.filter(x => pts[x] > pts[k]).length + 1, anyPts = TROPHY_COYS.some(x => pts[x] > 0);
+      const fact = (label, value, sub) => `<div class="coy-fact"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+      const change = turn.change == null ? `${turn.list.length} marked ${turn.list.length === 1 ? 'parade' : 'parades'}` : turn.change === 0 ? 'Steady over the last 3 parades' : `${turn.change > 0 ? 'Up' : 'Down'} ${Math.abs(turn.change)} points over the last 3 parades`;
+      const facts = `<div class="coy-facts">
+        ${fact('Attendance', turn.pct == null ? 'None yet' : turn.pct + '%', turn.pct == null ? 'No parade has been marked' : change)}
+        ${fact('Tasks done', totalCounted ? pctOf(totalDone, totalCounted) + '%' : 'None open', totalCounted ? `${totalDone} of ${totalCounted} across ${tasks.length} open` : 'No open tasks')}
+        ${fact('Rolling trophy', anyPts ? placeWord(rank) : 'Not started', anyPts ? `${trophyNum(pts[k])} points` : 'No events yet')}</div>`;
+
+      const needHtml = needs.length ? `<section class="${card} coy-needs" aria-labelledby="coyNeedsH"><h3 id="coyNeedsH" class="font-extrabold text-white text-lg">Needs you now</h3>
+        <ul>${needs.map(x => `<li><div class="min-w-0"><b>${esc(x.text)}</b><small>${esc(x.sub)}</small></div><button type="button" class="${btn}" onclick="${x.go}">${esc(x.label)}</button></li>`).join('')}</ul></section>` : '';
+
+      const names = list => list.map(c => esc(`${c.rank || 'CDT'} ${c.name}`)).join(', ');
+      const nextHtml = `<section class="${card} space-y-3" id="coyNext"><h3 class="font-extrabold text-white text-lg">Next parade</h3>${next ? `
+        <p class="text-base text-slate-200"><b class="text-white">${esc(next.pd.title)}</b><br>${esc(paradeDay(next.pd.reportAt))}, ${esc(paradeClock(next.pd.reportAt))}${next.pd.venue ? `, ${esc(next.pd.venue)}` : ''}</p>
+        <p class="text-sm text-slate-300">${next.exp.length} from ${esc(k)} expected${next.likely && sees ? `, about <b class="text-white">${next.likely.likely}</b> likely to come` : ''}.</p>
+        ${sees && next.out.length ? `<p class="text-sm text-slate-300"><b class="text-white">Not coming (${next.out.length}):</b> ${names(next.out)}</p>` : ''}
+        ${sees && next.late.length ? `<p class="text-sm text-slate-300"><b class="text-white">Coming late (${next.late.length}):</b> ${names(next.late)}</p>` : ''}
+        <button type="button" class="${btn}" onclick="switchCadetFlowPage('parades'); openParadeDetail('${esc(next.pd.id)}')">Open parade</button>` : '<p class="text-sm text-slate-400">Nothing planned for this company yet.</p>'}</section>`;
+
+      const taskHtml = `<section class="${card} space-y-3" id="coyTasks"><h3 class="font-extrabold text-white text-lg">Open tasks</h3>${tasks.length ? `<ul class="coy-list">${tasks.map(t => {
+          const p = pctOf(t.done, t.counted) ?? 100, due = toTime(t.ev.deadline), late = due && due < Date.now() && t.pending.length;
+          return `<li><div class="flex items-baseline justify-between gap-3"><button type="button" class="cf-name-link text-left text-base font-bold text-white" onclick="openCompanyTask('${esc(t.ev.id)}')">${esc(t.ev.title)}</button><b class="text-white whitespace-nowrap">${t.done} of ${t.counted}</b></div>
+            <div class="turn-bar" aria-hidden="true"><i style="width:${p}%"></i></div>
+            <div class="flex items-center justify-between gap-3 mt-1.5"><small class="${late ? 'text-rose-300' : 'text-slate-400'}">${due ? `${late ? 'Was due' : 'Due'} ${esc(paradeDay(due))}` : 'No deadline'}</small>
+            ${t.pending.length ? `<button type="button" class="${btn}" onclick="copyCompanyPending('${esc(t.ev.id)}')">Copy ${t.pending.length} pending</button>` : '<small class="text-emerald-300">Everyone is done</small>'}</div></li>`;
+        }).join('')}</ul>` : '<p class="text-sm text-slate-400">No open tasks for this company.</p>'}</section>`;
+
+      const turnHtml = `<section class="${card} space-y-3" id="coyTurnout"><h3 class="font-extrabold text-white text-lg">Turnout, parade by parade</h3>${turn.list.length ? `<ul class="coy-list">${turn.list.slice(0, 6).map(t => {
+          const p = pctOf(t.a, t.n), u = pctOf(t.ua, t.un);
+          return `<li><div class="flex items-baseline justify-between gap-3"><span class="text-slate-200">${esc(t.pd.title)} <small class="text-slate-400">${esc(new Date(t.pd.reportAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }))}</small></span><b class="text-white whitespace-nowrap">${p}%</b></div>
+            <div class="turn-bar" aria-hidden="true"><i style="width:${p}%"></i></div><small class="text-slate-400">${t.a} of ${t.n} came. All companies: ${u}%</small></li>`;
+        }).join('')}</ul>` : '<p class="text-sm text-slate-400">Shows once attendance is marked for a parade.</p>'}</section>`;
+
+      const side = TROPHY_COYS.map(x => { const t = coyTurnout(x), ts = coyTasks(x), d = ts.reduce((s, y) => s + y.done, 0), n = ts.reduce((s, y) => s + y.counted, 0); return { x, n: coyCadets(x).length, pct: t.pct, tasks: pctOf(d, n) }; });
+      const compareHtml = `<section class="${card} space-y-3" id="coyCompare"><h3 class="font-extrabold text-white text-lg">The three companies</h3><div class="overflow-x-auto"><table class="coy-table"><thead><tr><th scope="col">Company</th><th scope="col">Cadets</th><th scope="col">Attend</th><th scope="col">Tasks</th><th scope="col">Trophy</th></tr></thead>
+        <tbody>${side.map(s => `<tr${s.x === k ? ' class="is-on"' : ''}><th scope="row"><button type="button" onclick="pickCompany('${s.x}')"><i style="background:${TREND_COLOURS[s.x]}"></i>${s.x}</button></th><td>${s.n}</td><td>${s.pct == null ? '–' : s.pct + '%'}</td><td>${s.tasks == null ? '–' : s.tasks + '%'}</td><td>${trophyNum(pts[s.x])}</td></tr>`).join('')}</tbody></table></div></section>`;
+
+      const today = ymd(new Date());
+      const camps = campList().filter(c => (c.end || c.start || '') >= today).map(c => ({ c, n: (c.cadetIds || []).filter(id => cadetById(id)?.company === k).length })).filter(x => x.n);
+      const campHtml = camps.length ? `<section class="${card} space-y-3" id="coyCamps"><h3 class="font-extrabold text-white text-lg">Camps coming up</h3><ul class="coy-list">${camps.map(x => `<li class="flex items-baseline justify-between gap-3"><span class="text-slate-200">${esc(campTitle(x.c))} <small class="block text-slate-400">${esc(campDates(x.c))}</small></span><b class="text-white whitespace-nowrap">${x.n} going</b></li>`).join('')}</ul></section>` : '';
+
+      const rows = coySorted(coyRows(k), COY.sort), shown = COY.all ? rows : rows.slice(0, 12);
+      const note = r => [sees && r.low ? '<span class="text-rose-300">Below 75%</span>' : sees && r.risk ? '<span class="text-amber-300">One miss from 75%</span>' : '',
+        r.pending.length ? `${r.pending.length} pending ${r.pending.length === 1 ? 'task' : 'tasks'}` : '', sees && r.leave ? 'On leave today' : ''].filter(Boolean).join(', ') || (sees ? 'Nothing pending' : 'No pending tasks');
+      const listHtml = `<section class="${card} space-y-3" id="coyCadets"><div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-extrabold text-white text-lg">Cadets</h3>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Order of the list">${[['attention', 'Needs attention'], ['rank', 'Rank'], ['name', 'Name']].map(([v, l]) => `<button type="button" class="af-chip text-sm" aria-pressed="${COY.sort === v}" onclick="COY.sort='${v}'; renderCompanyPage()">${l}</button>`).join('')}</div></div>
+        <ul class="coy-cadets">${shown.map(r => `<li><button type="button" onclick="openCadetProfile('${esc(r.c.id)}')"><span class="min-w-0"><b>${esc(r.c.rank || 'CDT')} ${esc(r.c.name)}</b><small>${note(r)}</small></span>${sees ? `<em>${r.pct == null ? '–' : r.pct + '%'}</em>` : ''}</button></li>`).join('')}</ul>
+        ${rows.length > shown.length ? `<button type="button" class="${btn} w-full" onclick="COY.all = true; renderCompanyPage()">Show all ${rows.length} cadets</button>` : ''}</section>`;
+
+      host.innerHTML = facts + needHtml + `<div class="grid lg:grid-cols-2 gap-4 items-start"><div class="space-y-4 min-w-0">${nextHtml}${taskHtml}${campHtml}</div><div class="space-y-4 min-w-0">${compareHtml}${turnHtml}</div></div>` + listHtml;
+    }
+
     const HELP = [
       { id: 'start', title: 'Getting started', who: 'Everyone', items: [
+        ['The Companies page', 'Companies on Home opens one page per company: attendance, open tasks, the next parade, camps and every cadet. Yours opens first. Seniors who mark attendance also see who is below 75%, who is not coming, and a Needs you now list with parades still to mark, requests, camp papers and dues, as far as their rank allows. Copy summary gives a message for the company group.'],
         ['Install the app', 'Android: open the site in Chrome, tap the menu (three dots), then Install app or Add to Home screen. iPhone: open it in Safari, tap Share, then Add to Home Screen, and open CadetFlow from that icon. Laptop: use the install icon at the right of the address bar. The Get the app box on Home shows the steps for your device.'],
         ['Turn on notifications', 'Use the Parade notifications box on Home or on the Parades page. Everything meant for you then comes to that device: your parades (by company, year and wing), reminders 2 hours before, notices for you, sign-ups and volunteer tasks open to you, refreshments returning duty, your requests and decisions, and Your week on Sunday evening. There are no kinds to turn off. On iPhone, add the app to the Home Screen first and turn notifications on from there.'],
         ['Add your regimental number', 'If the roster has no regimental number for you, open My profile from the account menu and use Add mine. You can add it once. To change it later, ask the administrator.'],

@@ -5423,3 +5423,40 @@ test('smarter attendance: one miss from 75%, turnout by type and day, and likely
   assert.equal(await run(a, () => oneMissFrom75(3, 3)), false);
   noErrors(a);
 }));
+
+test('company page: figures, what needs doing, names only for seniors, copy and Excel', () => withBrowser(async browser => {
+  const db = makeDb();
+  const a = await openAs(browser, db, 'user-a');
+  // Jessami's cadet-1 1 of 4, cadet-2 4 of 4; Kohima's cadet-12 4 of 4.
+  for (let i = 0; i < 4; i++) await pastParade(a, 'co' + i, 20 + i, { 'cadet-1': i ? 'absent' : 'present', 'cadet-2': 'present', 'cadet-12': 'present' });
+  await run(a, () => {
+    app.state.events = [{ id: 'ev-c', type: 'task', title: 'Submit <b>form</b>', scope: 'All', cadetIds: ['cadet-1', 'cadet-2', 'cadet-12'], createdAt: 1 }];
+    app.state.parades.push({ id: 'next-c', kind: 'drill', title: 'Drill', reportAt: Date.now() + 86400000, scope: 'All', cadetIds: ['cadet-1', 'cadet-2', 'cadet-12'], marks: {}, reports: [{ cadetId: 'cadet-2', kind: 'absent', reason: 'x', at: 1 }] });
+    app.state.camps = [{ id: 'camp-c', kind: 'CATC', start: ymd(new Date(Date.now() + 5 * 86400000)), cadetIds: ['cadet-1', 'cadet-12'], papers: [{ id: 'p1', name: 'Consent form' }] }];
+    app.saveStorage(); openCompany('Jessami');
+  });
+  await flush(a);
+  assert.deepEqual(await run(a, () => { const t = coyTurnout('Jessami'); return [t.pct, t.list.length, coyTurnout('Kohima').pct]; }), [63, 4, 100]);
+  assert.match(await a.textContent('.coy-facts'), /63%[\s\S]*0 of 2/);
+  assert.match(await a.textContent('.coy-needs'), /1 cadet owes camp papers/);
+  assert.match(await a.textContent('#coyNext'), /2 from Jessami expected[\s\S]*Not coming \(1\)/);
+  assert.equal(await a.locator('#coyTasks b b').count(), 0, 'titles are escaped');
+  assert.match(await a.textContent('.coy-cadets li:first-child'), /Harsh Rajesh Koti\s*Below 75%, 1 pending task\s*25%/);
+  assert.match(await run(a, () => companySummaryText('Jessami')), /\*Jessami company\*[\s\S]*Attendance: 63%[\s\S]*0 of 2 done/);
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#companyExcel')]);
+  assert.match(dl.suggestedFilename(), /^jessami-company-/);
+  await a.click('#companyTabs [data-coy="Kohima"]');
+  assert.equal(await a.textContent('#companyHeading'), 'Kohima company');
+  for (const width of [360, 1280]) { await a.setViewportSize({ width, height: 800 }); assert.equal(await run(a, () => document.documentElement.scrollWidth > innerWidth), false); }
+  await a.click('#coyTasks .cf-name-link');
+  assert.equal(await run(a, () => isVisible('rosterPage')), true);
+  // A cadet sees the totals of their own company, not who is below 75%.
+  db.account('user-c', { cadetId: 'cadet-3' });
+  const c = await openAs(browser, db, 'user-c');
+  await run(c, () => switchCadetFlowPage('company'));
+  assert.equal(await c.textContent('#companyHeading'), 'Jessami company');
+  assert.match(await c.textContent('.coy-facts'), /63%/);
+  assert.doesNotMatch(await c.textContent('#companyBody'), /Below 75|Not coming|owes camp|One miss/);
+  assert.equal(await c.isVisible('#companyExcel'), false);
+  noErrors(a); noErrors(c);
+}));
