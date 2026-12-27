@@ -19,7 +19,7 @@
   <script src="lib/supabase-2.121.0.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --navy: #0C1626; --surface: #132036; --raised: #1B2B45; --line: #2A3D5C;
@@ -64,9 +64,6 @@
     button:active:not(:disabled) { scale: .95; transition-duration: .06s; }
     select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="datetime-local"], textarea { transition: border-color .15s, box-shadow .15s, background-color .15s; }
     select:focus, input:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(108,180,228,.18); }
-    .fx-ripple { position: absolute; border-radius: 50%; pointer-events: none; width: 12px; height: 12px; margin: -6px 0 0 -6px;
-      background: currentColor; opacity: .28; transform: scale(0); animation: fxRipple .55s var(--snap) forwards; }
-    @keyframes fxRipple { to { transform: scale(var(--rip, 30)); opacity: 0; } }
 
     /* Surfaces */
     [class*="bg-slate-900"][class*="border"]:hover, .module-card:hover { border-color: #34496B; }
@@ -517,42 +514,89 @@
     .pay-bar .bar-fill { flex: none; }
     .pay-bar .bar-fill:nth-child(2) { animation-delay: .35s; } .pay-bar .bar-fill:nth-child(3) { animation-delay: .6s; }
 
-    /* Company page */
-    .coy-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-    .coy-tabs button { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: #cbd5e1; font-weight: 800; font-size: 1rem; }
-    .coy-tabs button[aria-pressed="true"] { border-color: var(--brass); color: #fff; box-shadow: inset 0 -3px 0 var(--brass); }
-    .coy-btn { min-height: 44px; }
-    .coy-facts { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .coy-fact { padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: rgb(15 23 42); }
-    .coy-fact span, .coy-fact small { display: block; font-size: .875rem; color: #a9b6c9; }
-    .coy-fact b { display: block; font-size: 1.75rem; line-height: 1.2; color: #fff; margin: .15rem 0; }
-    .coy-needs li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
-    .coy-needs ul { margin-top: .75rem; }
-    .coy-needs li b { color: var(--brass-hi); font-size: 1rem; }
-    .coy-needs li small { display: block; color: #a9b6c9; font-size: .875rem; }
-    .coy-needs li button { flex-shrink: 0; }
-    .coy-list > li { padding: .75rem 0; border-top: 1px solid var(--line); }
-    .coy-list > li:first-child { border-top: 0; padding-top: 0; }
-    .coy-list small { font-size: .8125rem; }
-    .coy-table { width: 100%; font-size: .9375rem; }
-    .coy-table th, .coy-table td { text-align: right; padding: .3rem .4rem; color: #cbd5e1; font-weight: 600; }
-    .coy-table thead th { font-size: .8125rem; color: #a9b6c9; }
-    .coy-table th:first-child { text-align: left; }
-    .coy-table tbody tr { border-top: 1px solid var(--line); }
-    .coy-table tbody button { min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
-    .coy-table tbody i { width: 10px; height: 10px; border-radius: 3px; }
-    .coy-table .is-on th, .coy-table .is-on td { color: #fff; font-weight: 800; }
-    .coy-cadets { display: grid; gap: 0 2rem; }
-    .coy-cadets li { border-top: 1px solid var(--line); }
-    .coy-cadets button { width: 100%; min-height: 56px; padding: .6rem 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; }
-    .coy-cadets b { display: block; color: #fff; font-size: 1rem; }
-    .coy-cadets button:hover b { color: var(--brass-hi); }
-    .coy-cadets small { display: block; color: #a9b6c9; font-size: .875rem; }
-    .coy-cadets em { font-style: normal; font-weight: 800; color: #fff; }
-    @media (min-width: 768px) { .coy-cadets { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 640px) { .coy-facts { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--line); border-radius: 16px; background: rgb(15 23 42); }
-      .coy-fact { display: grid; grid-template-columns: 1fr auto; align-items: center; border: 0; border-radius: 0; background: none; padding: .75rem 1rem; } .coy-fact + .coy-fact { border-top: 1px solid var(--line); }
-      .coy-fact b { grid-row: 1 / 3; grid-column: 2; font-size: 1.5rem; margin: 0; } .coy-fact span { color: #fff; font-weight: 700; font-size: 1rem; } }
+    /* Company page: the names are the headline and the switch, attendance leads, the next parade is the one pale
+       block, the rest is ruled lists. --coy is the company's own colour, used for its underline and columns only. */
+    .coy { --rule: #33486A; --soft: #B4C2D5; --disp: 'Sofia Sans Extra Condensed', 'Instrument Sans', sans-serif; padding-bottom: 2rem; }
+    .coy-names { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); }
+    .coy-names button { font: 800 clamp(2.35rem, 11.2vw, 7rem)/.95 var(--disp); letter-spacing: -.01em; color: #7F93B0; padding: .1em 0 .12em; border-bottom: 5px solid transparent; margin-bottom: -1px; transition: color .15s; }
+    .coy-names button:hover { color: #fff; }
+    .coy-names button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--coy); }
+    .coy-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-top: .75rem; color: var(--soft); }
+    .coy-under > div { display: flex; gap: 1.5rem; }
+    .coy-link { min-height: 44px; font-weight: 600; color: var(--brass-hi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-align: left; }
+    .coy-link:hover { color: #fff; }
+    .coy h3 { font: 800 1.9rem/1 var(--disp); letter-spacing: 0; color: #fff; }
+    .coy-lead { margin-top: 2.25rem; display: grid; }
+    .coy-say { font: 800 clamp(2.6rem, 12vw, 4.6rem)/.92 var(--disp); color: #fff; max-width: 11ch; text-wrap: balance; }
+    .coy-turn > p { color: var(--soft); margin-top: .75rem; max-width: 44ch; }
+    .coy-cols { display: flex; align-items: flex-end; gap: .5rem; margin-top: 1.75rem; border-bottom: 1px solid var(--rule); }
+    .coy-cols li { flex: 1 1 0; max-width: 5rem; min-width: 0; }
+    .coy-cols b { display: block; font: 800 1.35rem/1.2 var(--disp); color: #fff; }
+    .coy-cols i { display: block; position: relative; height: 150px; }
+    .coy-cols i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, calc(var(--p) * 1%)); background: var(--coy); }
+    .coy-cols i::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 1%); height: 2px; background: #fff; }
+    .coy-dates { display: flex; gap: .5rem; }
+    .coy-dates li { flex: 1 1 0; max-width: 5rem; min-width: 0; font-size: .8125rem; color: var(--soft); padding-top: .4rem; }
+    .coy-next { background: #DCE6F1; color: #14233A; padding: 1.5rem 1.25rem 1rem; margin: 2.5rem -1rem 0; }
+    .coy-next h3 { color: #0C1626; font-size: 2.6rem; line-height: .95; }
+    .coy-next p { margin-top: .75rem; line-height: 1.5; }
+    .coy-next p b { font-weight: 700; }
+    .coy-next .coy-link { color: #0C1626; margin-top: .5rem; }
+    .coy-next .coy-link:hover { color: #35517C; }
+    .coy-next :focus-visible { outline-color: #0C1626 !important; }
+    .coy-needs { margin-top: 3rem; }
+    .coy-needs li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding: .6rem 0; border-top: 1px solid var(--rule); }
+    .coy-needs ul, .coy-tasks ul { margin-top: .9rem; }
+    .coy-needs li b { font-weight: 650; color: #fff; }
+    .coy-needs li span { grid-row: 2; color: var(--soft); font-size: .9375rem; }
+    .coy-needs li button { grid-row: 1 / 3; grid-column: 2; }
+    .coy-quiet { color: var(--soft); margin-top: .75rem; }
+    .coy-work { margin-top: 3.5rem; display: grid; gap: 3rem; }
+    .coy-tasks li { display: grid; grid-template-columns: 5.25rem 1fr; gap: 0 .75rem; padding: .8rem 0 .4rem; border-top: 1px solid var(--rule); }
+    .coy-tasks li > b { font: 800 2.1rem/1 var(--disp); color: #fff; white-space: nowrap; }
+    .coy-tasks li > b small { font-size: 1.35rem; color: var(--soft); }
+    .coy-tasks .cf-name-link { font-weight: 650; color: #fff; text-align: left; line-height: 1.35; }
+    .coy-tasks li p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; min-height: 44px; font-size: .9375rem; color: var(--soft); }
+    .coy-table { width: 100%; margin-top: .6rem; }
+    .coy-table th, .coy-table td { text-align: right; padding: .15rem 0 .15rem .6rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+    .coy-table thead th { font-size: .8125rem; font-weight: 500; }
+    .coy-table th:first-child { text-align: left; padding-left: 0; }
+    .coy-table tbody tr { border-top: 1px solid var(--rule); }
+    .coy-table tbody button { min-height: 44px; font-weight: 600; }
+    .coy-table tbody button:hover { color: #fff; }
+    .coy-table .is-on th, .coy-table .is-on td { color: #fff; font-weight: 700; }
+    .coy-camps { margin-top: 2.5rem; }
+    .coy-camps li { border-top: 1px solid var(--rule); padding: .7rem 0; color: var(--soft); }
+    .coy-camps ul { margin-top: .9rem; }
+    .coy-camps li b { display: block; color: #fff; font-weight: 650; }
+    .coy-roll { margin-top: 4rem; }
+    .coy-roll-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; }
+    .coy-roll-top h3 { font-size: 2.6rem; }
+    .coy-order { display: flex; gap: 1.25rem; }
+    .coy-order button { min-height: 44px; color: var(--soft); font-weight: 600; border-bottom: 2px solid transparent; }
+    .coy-order button:hover { color: #fff; }
+    .coy-order button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--brass); }
+    .coy-cadets { margin-top: .5rem; }
+    .coy-cadets li { border-top: 1px solid var(--rule); break-inside: avoid; }
+    .coy-cadets button { width: 100%; min-height: 52px; padding: .5rem 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; }
+    .coy-cadets b { display: block; color: #fff; font-weight: 600; }
+    .coy-cadets button:hover b { text-decoration: underline; text-underline-offset: .25em; }
+    .coy-cadets small { display: block; color: var(--soft); font-size: .875rem; }
+    .coy-cadets em { font: 800 1.5rem/1 var(--disp); color: #fff; }
+    .coy .is-low { color: #FDA4AF; } .coy .is-risk { color: var(--brass-hi); }
+    @media (min-width: 640px) { .coy-next { margin-inline: 0; padding: 1.75rem 1.75rem 1.25rem; } }
+    @media (min-width: 768px) { .coy-cadets { columns: 2; column-gap: 3.5rem; } }
+    @media (min-width: 1024px) {
+      .coy-lead { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 4rem; margin-top: 3rem; align-items: start; }
+      .coy-cols i { height: 210px; }
+      .coy-next { margin-top: 0; padding: 2.25rem 2rem 1.75rem; }
+      .coy-next h3 { font-size: 3.4rem; }
+      .coy-needs { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 2rem; margin-top: 4.5rem; }
+      .coy-needs ul { margin-top: 0; }
+      .coy-needs .coy-quiet { margin-top: .3rem; }
+      .coy-work { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 5rem; margin-top: 5rem; }
+      .coy-roll { margin-top: 6rem; }
+    }
     .turn-bar { height: 8px; margin-top: 5px; border-radius: 4px; background: var(--raised); overflow: hidden; }
     .turn-bar i { display: block; height: 100%; border-radius: 4px; background: var(--sky); }
     /* Activity log */
@@ -795,19 +839,189 @@
     .quiz-opt:hover:not(:disabled) { border-color: #F59E0B; }
     .quiz-opt.right { border-color: #10B981; background: rgba(16,185,129,.12); color: #A7F3D0; }
     .quiz-opt.wrong { border-color: #F43F5E; background: rgba(244,63,94,.10); color: #FECDD3; }
+    /* ==================== ART DIRECTION (2026-12-27) ====================
+       One idea on every page: condensed headings like a painted signboard, ruled lists instead of boxes, and a single
+       pale slab (.md-hero, the first upcoming parade, #paradeInfo, .coy-next) that always means "the next parade".
+       Two fonts: Sofia Sans Extra Condensed for headings and figures, Instrument Sans for everything else.
+       One brass button per section; colour otherwise only means something (red is low or late, brass is waiting). */
+    :root { --disp: 'Sofia Sans Extra Condensed', 'Instrument Sans', sans-serif; --rule: #33486A; --soft: #B4C2D5; --slab: #DCE6F1; --slab-ink: #14233A; --spring: cubic-bezier(.2, .8, .2, 1); }
+    body > header { background: var(--navy) !important; }
+    #headerCadetCount { display: none; }
+    main h2 { font: 800 clamp(2.75rem, 12vw, 4.75rem)/.92 var(--disp) !important; letter-spacing: -.005em; }
+    main h3:not(.text-sm):not(.text-xs) { font: 800 1.9rem/1.05 var(--disp) !important; letter-spacing: 0; color: #fff; }
+    main h3 span { font-family: 'Instrument Sans', sans-serif; font-weight: 500; }
+    .text-violet-200, .text-violet-300, .text-violet-400, .text-indigo-300, .text-indigo-400 { color: var(--soft) !important; }
+
+    /* Sections: a rule above and space, not a box. */
+    main .rounded-2xl.bg-slate-900, main .rounded-2xl[class*="bg-slate-900"], main .get-app, main #signupsCard:not(.hidden) { background: none; border-width: 1px 0 0; border-radius: 0; border-color: var(--rule); box-shadow: none; padding-inline: 0; }
+    main .rounded-2xl.bg-slate-900 { padding-top: 1.35rem; padding-bottom: 1.35rem; }
+    main > section > * + .rounded-2xl.bg-slate-900 { margin-top: 1.5rem; }
+    main .pg { border: 0 !important; padding-top: .5rem !important; }
+    .pg p.pg-note { max-width: 60ch; color: var(--soft); margin-top: .6rem; }
+    .divide-y { border-radius: 0 !important; }
+    main ul.divide-y.border { border-inline: 0; border-color: var(--rule); }
+    main ul.divide-y.border > li { padding-inline: 0; }
+
+    /* The pale slab: the next parade. */
+    .md-hero, #paradeUpcoming > .par-card:first-child, main #paradeInfo { background: var(--slab) !important; color: var(--slab-ink); border: 0 !important; border-radius: 0 !important; padding: 1.5rem 1.25rem !important; margin-inline: -1rem; }
+    .md-hero .md-v, #paradeUpcoming > .par-card:first-child p:nth-child(2), main #paradeInfo h2 { font: 800 clamp(2.9rem, 13vw, 4.5rem)/.92 var(--disp) !important; color: #0C1626; }
+    .md-hero :is(.md-k, .md-s), #paradeUpcoming > .par-card:first-child :is(p, span), #paradeInfo :is(p, a, dt, dd, span, li) { color: var(--slab-ink) !important; }
+    .md-hero .md-s, #paradeUpcoming > .par-card:first-child p:not(:nth-child(2)) { font-size: 1rem !important; line-height: 1.5 !important; }
+    .md-hero .md-actions button, #paradeInfo button { background: none !important; border: 1px solid #7E95B3 !important; color: #0C1626 !important; border-radius: 8px; min-height: 44px; }
+    .md-hero .md-actions button:first-child { background: #14233A !important; border-color: #14233A !important; color: #fff !important; }
+    :is(.md-hero, #paradeInfo) button:hover { border-color: #0C1626 !important; background-color: #C9D7E6 !important; }
+    .md-hero .md-actions button:first-child:hover { background-color: #26406A !important; }
+    .md-hero :focus-visible, #paradeInfo :focus-visible { outline-color: #0C1626 !important; }
+    #paradeUpcoming > .par-card:first-child .par-tag { border: 0; background: #C3D2E3; }
+    #paradeInfo dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+    #paradeInfo .par-fact { background: none; border: 0; padding: 0; }
+    .par-fact dt { text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 500; }
+    #paradeInfo .par-fact dd { font-size: 1.125rem; }
+    #paradeInfo #paradeDirections { min-height: 44px; display: inline-flex; align-items: center; }
+    @media (min-width: 640px) { .md-hero, #paradeUpcoming > .par-card:first-child, main #paradeInfo { margin-inline: 0; padding: 2rem !important; } }
+
+    /* Home */
+    .home { max-width: none; padding-block: 1.25rem 2rem; }
+    .home-title { font: 800 clamp(4.2rem, 21vw, 11rem)/.8 var(--disp) !important; letter-spacing: -.015em !important; }
+    .home-hello { color: var(--soft); font-weight: 500; letter-spacing: 0; }
+    .home-lede { display: none; }
+    .home-now { margin-top: 1rem; gap: .25rem 1.5rem; animation: none; }
+    .hn-item { padding: 0; border: 0; background: none; font-size: .9375rem; min-height: 32px; color: var(--soft); }
+    .hn-link { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .3em; }
+    .hn-link:hover { transform: none; }
+    .hn-clock i { animation: none; }
+    .hn-live::before { animation: none; }
+    .my-day { display: block; margin-top: 1.75rem; animation: none; }
+    .md-card:not(.md-hero) { width: 100%; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; padding: .9rem 0; }
+    .md-hero + .md-card { margin-top: 1.5rem; }
+    button.md-card:hover { transform: none; } button.md-card:hover .md-v { text-decoration: underline; text-underline-offset: .2em; }
+    .md-k { text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 500; color: var(--soft); }
+    .md-card:not(.md-hero) .md-v { font: 800 1.9rem/1.05 var(--disp); }
+    .md-warn:not(.md-hero) .md-v { color: var(--brass-hi); }
+    .nb-head { border-bottom: 0; padding-bottom: 0; }
+    .nb-item { border-bottom: 0; border-top: 1px solid var(--rule); padding-left: 0; animation: none; }
+    .nb-item::before { display: none; }
+    #trophyCard { margin-top: 1rem; }
+    .tool-list { margin-top: 2.5rem; border-top: 0; }
+    .tool-row { animation: none; border-bottom: 0; border-top: 1px solid var(--rule); grid-template-columns: 1fr auto !important; grid-template-areas: 'name stat' 'desc desc' !important; align-items: baseline; padding: 1rem 0 1.1rem !important; gap: .25rem 1rem; }
+    .tool-row:hover, .tool-row:focus-visible { background: none; }
+    .tool-name { font: 800 clamp(2.5rem, 10.5vw, 4rem)/.95 var(--disp) !important; letter-spacing: 0; }
+    .tool-name::after { display: none; }
+    .tool-stat { display: flex; align-items: baseline; gap: .4rem; }
+    .tool-stat b { font: 800 1.9rem/1 var(--disp); letter-spacing: 0; } .tool-stat small { margin: 0; font-size: .875rem; color: var(--soft); }
+    .tool-desc { color: var(--soft); max-width: 48ch; }
+    .home-foot { color: var(--soft); }
+    @media (min-width: 1024px) {
+      .home { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 5.5rem; }
+      .home > * { grid-column: 1 / -1; }
+      .home > .tool-list { grid-column: 1; grid-row: 4; margin-top: 3rem; }
+      .home > .home-side { grid-column: 2; grid-row: 4; margin-top: 3rem; }
+      .home-side .my-day { margin-top: 0; }
+      .md-hero .md-v { font-size: 3.6rem !important; }
+    }
+
+    /* Task Master: the main action is a solid block, the rest a ruled menu. */
+    .task-menu { display: grid; margin-top: 1.5rem; }
+    .task-menu .module-card { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; transform: none; padding: 1.1rem 0 1.2rem !important; }
+    .task-menu .module-card:hover strong { color: var(--brass-hi); }
+    .task-menu .module-card strong { font: 800 clamp(2.2rem, 9vw, 2.9rem)/1 var(--disp); letter-spacing: 0; }
+    .task-menu .module-card span span { color: var(--soft); font-size: 1rem; }
+    .task-menu .task-new { background: var(--brass); padding: 1.35rem 1.25rem 1.5rem !important; margin-bottom: 1.25rem; border: 0; }
+    .task-menu .task-new strong, .task-menu .task-new:hover strong, .task-menu .task-new span span { color: #0C1626 !important; }
+    .task-menu .task-new strong { font-size: clamp(3.2rem, 14vw, 5rem); }
+    .task-menu .task-new:hover { background: var(--brass-hi); }
+    @media (min-width: 1024px) {
+      .task-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 4rem; }
+      .task-menu .task-new { grid-row: 1 / span 4; margin: 0; padding: 2rem !important; }
+    }
+
+    /* Lists of parades */
+    #paradeUpcoming { gap: 0 3rem; }
+    #paradeUpcoming > .par-card:first-child { grid-column: 1 / -1; margin-bottom: 1rem; }
+    #paradePast > button { background: none !important; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: .9rem 0; margin: 0 !important; }
+    #paradePast > button:hover .text-white { text-decoration: underline; text-underline-offset: .25em; }
+    .lift:hover { transform: none; }
+
+    /* Roster: each company is a band, its name at the side. */
+    #dirSummary { gap: .25rem 1.25rem; } #dirSummary > span { border: 0; background: none; padding: 0; color: var(--soft); font-weight: 500; font-size: .9375rem; }
+    #dirResults { display: grid; gap: 1.5rem; }
+    #dirResults > section > header { border: 0; padding: 0 0 .5rem; align-items: baseline; }
+    #dirResults h3 { font-size: clamp(2.75rem, 12vw, 3.6rem) !important; color: #fff; }
+    #dirResults li { padding-inline: 0; border-color: var(--rule); break-inside: avoid; }
+    #dirResults li span[class*="border"] { border: 0; background: none; color: var(--soft); padding: 0; font-size: .875rem !important; font-weight: 500; }
+    #dirResults li > span:first-child { min-width: 2.75rem; }
+    @media (min-width: 1024px) { #dirResults > section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; } #dirResults > section > header { display: block; } #dirResults ul { columns: 2; column-gap: 3.5rem; } }
+
+    /* Figures, filters, badges */
+    .pay-tile { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: .6rem 0; }
+    .pay-tile b { font: 800 2rem/1.1 var(--disp); }
+    .af-chip, .nb-opt { border-radius: 8px !important; }
+    .par-tag { border-radius: 4px; }
+    .seg-toggle { border-radius: 8px; } .seg-toggle button, .seg-toggle .seg-ind { border-radius: 6px; }
+    main .reg-wrap { border-radius: 0; border-inline: 0; }
+    main :is(.rounded-xl, .rounded-lg):is(button, a, select, input, textarea) { border-radius: 8px; }
+
+    /* Sign-in: the name on the left, the form beside it. */
+    #gateTitle { font: 800 clamp(5rem, 24vw, 10rem)/.8 var(--disp); letter-spacing: -.015em; }
+    #gateBody { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none; padding: 1.5rem 0 0; }
+    #gateBody h2 { font: 800 2.2rem/1 var(--disp); }
+    @media (min-width: 1024px) { #gate > div { max-width: 68rem; display: grid; grid-template-columns: minmax(0, 1.4fr) 24rem; gap: 0 5rem; align-items: center; } #gate > div > * { margin: 0 !important; } #gateBody { border-top: 0; padding: 0; } }
+
+    /* Dialogs keep their panel, with squarer corners and the same headings. */
+    .fixed.inset-0 h3:not(.text-xs):not(.text-sm) { font: 800 1.75rem/1.1 var(--disp); letter-spacing: 0; }
+    .fixed.inset-0:not(.hidden) > div { animation: none; }
+
+    /* Corrections after looking at every page */
+    main #coyNext h3 { color: #0C1626 !important; font-size: 2.7rem !important; line-height: .95 !important; }
+    main h2 { color: #fff; }
+    @media (max-width: 640px) {
+      body > header > div { gap: .5rem; } body > header > div > div:last-child { min-width: 0; }
+      #authButton { min-width: 0; flex-shrink: 1; } #authButton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24vw; }
+      body.is-offline #authButton > span, body.has-unsent #authButton > span { display: none; }
+    }
+    .home:has(.md-hero) .hn-link:not(.hn-mine) { display: none; }
+    .md-s { font-size: .9375rem; color: var(--soft); }
+    .md-hero .md-actions button { font-size: 1rem; padding: .6rem .9rem; }
+    .par-tiles { gap: 0 2rem; }
+    .par-tile { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; padding: .8rem 0; }
+    button.par-tile:hover { transform: none; } button.par-tile:hover .par-tile-main { text-decoration: underline; text-underline-offset: .2em; }
+    .par-tile-label { text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 500; color: var(--soft); }
+    .par-tile-main { font: 800 1.7rem/1.1 var(--disp); }
+    .par-tile-sub { font-size: .875rem; color: var(--soft); }
+    #paradeInfo .nb-link { padding-inline: .9rem; }
+    .avail-list { display: grid; column-gap: 3rem; } .avail-list > div { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; padding: .8rem 0; }
+    @media (min-width: 768px) { .avail-list { grid-template-columns: 1fr 1fr; } }
+    .avail-list span[class*="border"], #availabilityUnassigned > div { border-color: transparent; background: none; }
+    .avail-list span[class*="border"] { color: var(--soft); padding-inline: 0 .5rem; font-size: .875rem !important; font-weight: 500; }
+    #availabilityUnassigned > div { border-top: 1px solid var(--rule); border-radius: 0; padding-inline: 0; }
+    #helpBody summary { padding-inline: 0; } #helpBody summary > span:first-child { font: 800 1.9rem/1.05 var(--disp); }
+    #helpBody dl { padding-inline: 0; max-width: 72ch; } #helpBody dt { color: #fff !important; font-size: 1rem; } #helpBody dd { font-size: 1rem; }
+    #helpBody details.rounded-2xl { padding-block: .5rem; margin-top: 0; }
+    /* Saving: a still, pale line along the header while changes are on their way. */
+    body > header::before { width: 100% !important; transform: none !important; animation: none !important; background: rgba(255,255,255,.45) !important; }
+    body.remote-pulse:not(.is-syncing) > header::before { opacity: 0 !important; }
+    .tool-stat small { white-space: normal; }
+    @media (max-width: 400px) { #authButton > span { max-width: 17vw; } }
+    @media (max-width: 350px) { .brand-word { display: none; } }
+    #paradeDetailView .grid > .rounded-xl.bg-slate-950.p-2 { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; text-align: left; padding: .5rem 0; }
+    #paradeDetailView .grid > .rounded-xl.bg-slate-950.p-2 b { font: 800 2rem/1 var(--disp); }
+    .fx-page, .fx-page > * { animation: none !important; }
+    /* Until the heading font has loaded (first visit on a slow line) its wider stand-in must not widen the page. */
+    .home-title { overflow-x: clip; }
+    .coy-names { flex-wrap: wrap; column-gap: 1rem; }
+    #availabilityFilters, #availabilityFilters > * { max-width: 100%; margin-inline: 0 !important; }
   </style>
   <!-- Tailwind classes, built from this page by tools/build_css.mjs (npm run build:css). After its
        own styles, as the Tailwind CDN used to put them. Settings: tools/tailwind.config.cjs. -->
-  <link rel="stylesheet" href="cadetflow.css?v=08576e5d95">
+  <link rel="stylesheet" href="cadetflow.css?v=f2ce84dd56">
 </head>
 <body class="locked bg-slate-950 text-slate-200 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- Sign-in screen (body.locked): sign in, register, or wait for approval. Drawn by renderGate(). -->
   <section id="gate" class="fixed inset-0 z-40 overflow-y-auto bg-slate-950 items-start sm:items-center justify-center px-4 py-6" aria-labelledby="gateTitle">
     <div class="w-full max-w-md space-y-5 my-auto">
-      <div class="text-center">
-        <p class="text-[11px] font-black uppercase tracking-[.2em] text-amber-400">National Cadet Corps</p>
-        <h1 id="gateTitle" class="text-3xl font-extrabold text-white mt-1">CadetFlow</h1>
-        <p class="text-sm text-slate-400 mt-1">Jessami · Kohima · Naushera</p>
+      <div>
+        <h1 id="gateTitle" class="text-white">CadetFlow</h1>
+        <p class="text-slate-300 mt-4">National Cadet Corps: Jessami, Kohima and Naushera companies</p>
       </div>
       <div id="gateBody" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl" aria-live="polite">
         <p class="text-sm text-slate-400">Checking your account…</p>
@@ -893,9 +1107,10 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-4">
     <section id="homePage" class="home py-6 sm:py-14" aria-labelledby="homeHeading">
       <p id="homeHello" class="home-hello" aria-live="off"></p>
-      <h2 id="homeHeading" class="home-title" data-split>CadetFlow</h2>
+      <h2 id="homeHeading" class="home-title">CadetFlow</h2>
       <p class="home-lede">Tasks, availability and the roster for Jessami, Kohima and Naushera companies, kept in one place for every cadet of the unit.</p>
       <div id="homeNow" class="home-now" aria-label="Today"></div>
+      <div class="home-side">
       <section id="myDay" class="my-day hidden" aria-label="Your day"></section>
       <section id="trophyCard" class="hidden bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5" aria-label="Rolling trophy"></section>
       <section id="noticeBoard" class="notice-board" aria-labelledby="noticeHeading">
@@ -954,6 +1169,7 @@
         <div id="noticeList" class="nb-list"></div>
       </section>
       <section id="signupsCard" class="hidden" aria-labelledby="signupsHeading"></section>
+      </div>
       <nav class="tool-list" aria-label="Tools">
         <button type="button" class="tool-row" style="--i:0" onclick="switchCadetFlowPage('availability')" aria-label="Open Cadet Availability">
           <span class="tool-name">Availability</span>
@@ -1041,9 +1257,9 @@
     </nav>
     <div id="rosterPage" class="hidden space-y-4">
       <section id="taskMasterHome" class="space-y-5">
-        <div class="border-l-4 border-amber-500 pl-4 py-1"><p class="text-xs uppercase tracking-widest font-bold text-amber-400">Task Master</p><h2 class="text-2xl font-black text-white mt-2">What do you want to do?</h2><p class="text-sm text-slate-400 mt-2">Create a task, review the archive, or return to ongoing work.</p></div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <button type="button" onclick="app.openNewEventModal()" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">New task</strong><span class="block text-sm text-slate-400 mt-2">Set up a new task and submission deadline.</span></span></button>
+        <h2>Task Master</h2>
+        <div class="task-menu">
+          <button type="button" onclick="app.openNewEventModal()" class="module-card task-new text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">New task</strong><span class="block text-sm text-slate-400 mt-2">Set up a new task and submission deadline.</span></span></button>
           <button type="button" onclick="showTaskMasterSection('archive')" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">View tasks</strong><span class="block text-sm text-slate-400 mt-2">Browse archived tasks and submission outcomes.</span></span></button>
           <button id="ongoingTasksCard" type="button" onclick="showTaskMasterSection('ongoing')" class="module-card hidden text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">Ongoing tasks</strong><span id="ongoingTasksCount" class="block text-sm text-slate-400 mt-2">Review active tasks.</span></span></button>
           <button type="button" onclick="app.openSpecialEventModal()" class="module-card text-left p-5 min-h-40 flex flex-col justify-between"><span><strong class="block text-xl text-white">Special event</strong><span class="block text-sm text-slate-400 mt-2">Pick any cadets, group them into custom teams and give each team its own task.</span></span></button>
@@ -1051,11 +1267,11 @@
         </div>
       </section>
       <section id="taskArchivePage" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs uppercase tracking-widest text-amber-400 font-bold">Task Master / Records</p><h2 class="text-2xl font-black text-white mt-1">Archived tasks</h2></div><button class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200" onclick="showTaskMasterSection('home')">← Task Master</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-2xl font-black text-white mt-1">Archived tasks</h2></div><button class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200" onclick="showTaskMasterSection('home')">← Task Master</button></div>
         <div class="flex flex-wrap gap-3"><label class="text-xs text-slate-400">Year <select id="archiveYearFilter" onchange="renderTaskArchive()" class="ml-2 bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"><option value="all">All years</option><option value="1st">1st year</option><option value="2nd">2nd year</option><option value="3rd">3rd year</option><option value="none">Year not set</option></select></label><label class="text-xs text-slate-400">Company <select id="archiveCompanyFilter" onchange="renderTaskArchive()" class="ml-2 bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"><option value="All">All companies</option><option>Jessami</option><option>Kohima</option><option>Naushera</option><option>No company</option></select></label><label class="text-xs text-slate-400">Submission outcome <select id="archiveOutcomeFilter" onchange="renderTaskArchive()" class="ml-2 bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"><option value="all">All outcomes</option><option value="late">Late submissions</option><option value="missing">Did not submit</option><option value="ontime">Completed / on time</option><option value="excused">With reason (not counted)</option></select></label></div>
         <div id="taskArchiveList" class="space-y-3"></div>
       </section>
-      <section id="taskOngoingPage" class="hidden space-y-4"><div class="flex items-center justify-between gap-3"><div><p class="text-xs uppercase tracking-widest text-emerald-400 font-bold">Task Master</p><h2 class="text-2xl font-black text-white mt-1">Ongoing tasks</h2></div><button class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200" onclick="showTaskMasterSection('home')">← Task Master</button></div><div id="ongoingTasksList" class="space-y-3"></div></section>
+      <section id="taskOngoingPage" class="hidden space-y-4"><div class="flex items-center justify-between gap-3"><div><h2 class="text-2xl font-black text-white mt-1">Ongoing tasks</h2></div><button class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200" onclick="showTaskMasterSection('home')">← Task Master</button></div><div id="ongoingTasksList" class="space-y-3"></div></section>
       <div id="taskWorkspace" class="hidden space-y-4">
     <div><button type="button" class="px-3 py-2 border border-slate-700 text-sm font-bold text-slate-200" onclick="showTaskMasterSection('home')">← Task Master</button></div>
     <div id="accessBanner" class="hidden bg-rose-900/20 border border-rose-500/30 text-rose-200 rounded-xl p-3 text-center text-xs font-semibold"></div>
@@ -1104,7 +1320,7 @@
             <button 
               id="mainCopyBtn" 
               onclick="app.copySmartPending()" 
-              class="px-3 sm:px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-l-xl transition-all flex items-center gap-1.5 sm:gap-2 active:scale-95 border-r border-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" 
+              class="px-3 sm:px-3.5 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-l-xl transition-all flex items-center gap-1.5 sm:gap-2 active:scale-95 border-r border-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" 
               title="Copy pending list based on your current view"
             >
               <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.761.782 2.791.782h.005c3.181 0 5.768-2.587 5.768-5.766 0-3.181-2.587-5.768-5.773-5.768zm3.385 8.169c-.14.394-.712.756-1.026.792-.314.037-.689.155-2.261-.502-1.921-.806-3.144-2.775-3.239-2.903-.095-.128-.77-1.025-.77-1.954 0-.928.487-1.385.66-1.573.173-.189.378-.236.504-.236.126 0 .252.002.362.008.117.005.273-.044.428.329.158.378.537 1.309.584 1.404.047.095.078.205.016.331-.063.126-.095.205-.189.315-.095.11-.199.246-.284.331-.095.094-.194.197-.084.386.11.189.49 1.157 1.05 1.656.721.642 1.329.841 1.518.935.189.094.3.079.41-.047.11-.126.472-.551.598-.74.126-.189.252-.158.425-.095.173.063 1.096.517 1.285.611.189.095.315.142.362.221.047.079.047.457-.093.851z"/></svg>
@@ -1113,7 +1329,7 @@
             <button 
               type="button" 
               onclick="app.toggleCopyMenu(event)" 
-              class="px-2 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-r-xl transition-all flex items-center justify-center focus:outline-none shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+              class="px-2 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-r-xl transition-all flex items-center justify-center focus:outline-none shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
               title="Select specific company to copy"
             >
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
@@ -1420,10 +1636,10 @@
 
     <section id="paradePage" class="hidden space-y-4" aria-labelledby="paradeHeading">
       <div id="paradeListView" class="space-y-4">
-        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
             <h2 id="paradeHeading" class="text-xl sm:text-2xl font-black text-white">Parades</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Tap a parade for its details. Late and absence requests close 30 minutes before reporting.</p>
+        <p class="pg-note">Late and absence requests close 30 minutes before reporting.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openHolidays()" id="holidaysBtn" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl" title="Holidays and exam weeks: no parades">Holidays and exams</button>
@@ -1461,10 +1677,9 @@
     </section>
 
     <section id="uniformPage" class="hidden space-y-4" aria-labelledby="uniformHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
-        <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">CQMS</p>
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
         <h2 id="uniformHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Uniform orders</h2>
-        <p class="text-sm text-slate-400 mt-1">Ask for what you need at any time. CQMS orders it and you are told. When it is with CQMS you are told to collect it at your next parade and how much to pay: pay with the QR code and upload the screenshot here.</p>
+        <p class="pg-note">Ask at any time. You are told when to collect it and what to pay; pay with the QR code and upload the screenshot here.</p>
         <p id="uniDeadline" class="hidden mt-3 px-3 py-2 rounded-xl border border-amber-700/50 bg-amber-950/20 text-sm text-amber-200"></p>
         <p id="uniformViewOnly" class="hidden mt-3 text-xs text-slate-500">Only the CQMS (and the administrator) can order, mark items received, collected and paid, and change prices.</p>
       </div>
@@ -1564,12 +1779,10 @@
       </div>
     </section>
     <section id="directoryPage" class="hidden space-y-4" aria-labelledby="directoryHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg space-y-4">
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">NCC tools · Directory</p>
             <h2 id="directoryHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Cadet Roster</h2>
-            <p class="text-sm text-slate-400 mt-1">Everyone currently on the roster, by company. View only.</p>
           </div>
           <div class="self-start flex flex-wrap gap-2">
             <button type="button" onclick="startNewAcademicYear()" class="admin-only px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">New academic year</button>
@@ -1598,7 +1811,7 @@
         </div>
         <div id="dirSummary" class="flex flex-wrap items-center gap-2 text-xs" aria-live="polite"></div>
       </div>
-      <div id="dirResults" class="grid lg:grid-cols-3 gap-4"></div>
+      <div id="dirResults"></div>
       <div id="campsCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="campsHeading"></div>
       <div id="serviceCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="serviceHeading"></div>
       <div id="certCard" class="requests-only bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3" aria-labelledby="certHeading"></div>
@@ -1607,12 +1820,11 @@
     </section>
 
     <section id="availabilityPage" class="hidden space-y-4" aria-labelledby="availabilityHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">NCC tools</p>
             <h2 id="availabilityHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Cadet Availability Finder</h2>
-            <p class="text-sm text-slate-400 mt-1">Find cadets free for a day and half, call them for work, and keep the load fair. 3rd years are not included.</p>
+        <p class="pg-note">3rd years are not included.</p>
           </div>
           <button type="button" onclick="openTimetableEditor()" class="shrink-0 self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Edit timetables</button>
         </div>
@@ -1664,12 +1876,10 @@
     </section>
 
     <section id="activityPage" class="hidden space-y-4" aria-labelledby="activityHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Records</p>
             <h2 id="activityHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Activity log</h2>
-            <p class="text-sm text-slate-400 mt-1">Who changed what, and when. Search it, or narrow it down by kind and date.</p>
           </div>
           <button type="button" onclick="app.exportHistoryCSV()" class="self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Download CSV</button>
         </div>
@@ -1689,15 +1899,14 @@
       <div id="actList" class="space-y-4" aria-live="polite"></div>
     </section>
     <section id="registerPage" class="hidden space-y-4" aria-labelledby="registerHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 no-print">
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 no-print">
         <div>
-          <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Attendance</p>
           <h2 id="registerHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Attendance register</h2>
-          <p class="text-sm text-slate-400 mt-1">Every parade in the dates you pick, cadet by cadet. P present, L late, A absent, E excused (reported or on leave), blank not marked.</p>
+        <p class="pg-note">P present, L late, A absent, E excused (reported or on leave), blank not marked.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0 self-start">
           <button type="button" onclick="switchCadetFlowPage('parades')" class="px-3 py-2 text-xs font-bold border border-slate-700 text-slate-200 rounded-xl">Parades</button>
-          <button type="button" onclick="downloadRegisterExcel()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Download Excel</button>
+          <button type="button" onclick="downloadRegisterExcel()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Download Excel</button>
           <button type="button" onclick="window.print()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Print</button>
         </div>
       </div>
@@ -1711,12 +1920,11 @@
     </section>
 
     <section id="accountsPage" class="hidden space-y-4" aria-labelledby="accountsHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Administrator</p>
             <h2 id="accountsHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Accounts</h2>
-            <p class="text-sm text-slate-400 mt-1">Everyone who registers waits here until you approve them. New accounts are viewers; change anyone's role, link them to their name on the roster, or set a new password when they forget theirs.</p>
+        <p class="pg-note">New accounts wait here until you approve them.</p>
           </div>
           <button type="button" onclick="loadAccounts(true)" class="self-start px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Refresh</button>
         </div>
@@ -1724,26 +1932,23 @@
       <div id="accountsBody" class="space-y-4"></div>
     </section>
 
-    <section id="companyPage" class="hidden space-y-4" aria-labelledby="companyHeading">
-      <div class="coy-tabs" id="companyTabs" role="group" aria-label="Company">
+    <section id="companyPage" class="hidden coy" aria-labelledby="companyHeading">
+      <h2 id="companyHeading" class="sr-only">Company</h2>
+      <div class="coy-names" id="companyTabs" role="group" aria-label="Company">
         <button type="button" data-coy="Jessami" onclick="pickCompany('Jessami')">Jessami</button>
         <button type="button" data-coy="Kohima" onclick="pickCompany('Kohima')">Kohima</button>
         <button type="button" data-coy="Naushera" onclick="pickCompany('Naushera')">Naushera</button>
       </div>
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div><h2 id="companyHeading" class="text-2xl sm:text-3xl font-black text-white">Company</h2><p id="companySub" class="text-sm text-slate-300 mt-1"></p></div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="copyCompanySummary()" class="coy-btn px-4 py-2 text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950">Copy summary</button>
-          <button type="button" id="companyExcel" onclick="downloadCompanyExcel()" class="coy-btn hidden px-4 py-2 text-sm font-bold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200">Download Excel</button>
-        </div>
+      <div class="coy-under">
+        <p id="companySub"></p>
+        <div><button type="button" onclick="copyCompanySummary()" class="coy-link">Copy summary</button>
+          <button type="button" id="companyExcel" onclick="downloadCompanyExcel()" class="coy-link hidden">Download Excel</button></div>
       </div>
-      <div id="companyBody" class="space-y-4"></div>
+      <div id="companyBody"></div>
     </section>
     <section id="learnPage" class="hidden space-y-4" aria-labelledby="learnHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
-        <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Certificates</p>
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
         <h2 id="learnHeading" class="text-xl sm:text-2xl font-black text-white mt-1">Learn</h2>
-        <p class="text-sm text-slate-400 mt-1">Practice questions for the B and C certificate exams, and links to notes, videos and handbooks.</p>
       </div>
       <div class="seg-toggle" role="group" aria-label="Learn">
         <button type="button" data-lv="quiz" aria-pressed="true" onclick="setLearnView('quiz')">Practice</button>
@@ -1756,10 +1961,9 @@
     </section>
 
     <section id="helpPage" class="hidden space-y-4" aria-labelledby="helpHeading">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
-        <p class="text-[10px] uppercase tracking-[.18em] font-black text-amber-400">Help</p>
+      <div class="pg bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6">
         <h2 id="helpHeading" class="text-xl sm:text-2xl font-black text-white mt-1">How to use CadetFlow</h2>
-        <p class="text-sm text-slate-400 mt-1">Short answers for every part of the site. The parts for seniors say who can do them.</p>
+        <p class="pg-note">Parts for seniors say who can do them.</p>
         <input id="helpSearch" type="search" oninput="renderHelpPage()" placeholder="Search the help, for example leave, mess duty, password" class="mt-3 w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500" aria-label="Search the help">
       </div>
       <div id="helpBody" class="space-y-3"></div>
@@ -1880,7 +2084,7 @@
           <label class="text-slate-400">Year<select id="addCadetYear" class="block mt-1 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-amber-500"><option value="">Not set</option><option value="1st">1st</option><option value="2nd">2nd</option><option value="3rd">3rd</option></select></label>
           <label class="text-slate-400">Company<select id="addCadetCompany" class="block mt-1 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-amber-500"><option>Jessami</option><option>Kohima</option><option>Naushera</option><option>No company</option></select></label>
           <label class="text-slate-400">Cycle<select id="addCadetCycle" class="block mt-1 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-amber-500"><option value="no">No cycle</option><option value="yes">Has cycle</option></select></label>
-          <button type="submit" class="px-3 py-1.5 font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Add cadet</button>
+          <button type="submit" class="px-3 py-1.5 font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg">Add cadet</button>
         </form>
       </details>
 
@@ -2127,7 +2331,7 @@
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] flex flex-col">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-[10px] font-black uppercase tracking-[.2em] text-violet-400">Task Master · Special event</p>
+          
           <h3 id="specialModalHeading" class="text-lg font-extrabold text-white mt-1">New special event</h3>
           <p class="text-xs text-slate-400 mt-0.5">Make the teams and put any cadet from any company into a team. Tasks are added on the event page, and any task can go to any team.</p>
         </div>
@@ -2156,7 +2360,7 @@
         <section class="space-y-2">
           <div class="flex items-center justify-between gap-3">
             <h4 class="text-sm font-extrabold text-white">1 · Teams</h4>
-            <button type="button" onclick="app.addSpecialTeam()" class="px-3 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white rounded-xl">+ Add team</button>
+            <button type="button" onclick="app.addSpecialTeam()" class="px-3 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">+ Add team</button>
           </div>
           <div id="specialTeamsList" class="grid sm:grid-cols-2 gap-3"></div>
         </section>
@@ -2194,7 +2398,7 @@
         <p id="specialModalError" class="hidden text-xs font-semibold text-rose-300"></p>
         <div class="flex gap-2 ml-auto">
           <button type="button" onclick="app.closeModal('specialEventModal')" class="px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl">Cancel</button>
-          <button type="button" id="specialSaveBtn" onclick="app.saveSpecialEvent()" class="px-4 py-2 text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white rounded-xl">Create special event</button>
+          <button type="button" id="specialSaveBtn" onclick="app.saveSpecialEvent()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Create special event</button>
         </div>
       </div>
     </div>
@@ -2521,7 +2725,7 @@
         <p id="groupUpdateError" class="hidden text-xs font-semibold text-rose-300"></p>
         <div class="flex gap-2 ml-auto">
           <button type="button" onclick="app.closeModal('groupUpdateModal')" class="px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl">Cancel</button>
-          <button type="button" onclick="app.saveGroupUpdate()" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl">Post update</button>
+          <button type="button" onclick="app.saveGroupUpdate()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Post update</button>
         </div>
       </div>
     </div>
@@ -2572,7 +2776,7 @@
         <p id="specialTaskError" class="hidden text-xs font-semibold text-rose-300"></p>
         <div class="flex gap-2 ml-auto">
           <button type="button" onclick="app.closeModal('specialTaskModal')" class="px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl">Cancel</button>
-          <button type="button" id="specialTaskSaveBtn" onclick="app.saveSpecialTask()" class="px-4 py-2 text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white rounded-xl">Add task</button>
+          <button type="button" id="specialTaskSaveBtn" onclick="app.saveSpecialTask()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Add task</button>
         </div>
       </div>
     </div>
@@ -4112,7 +4316,7 @@
                     onclick="app.toggleCadetStatus('${item.id}', '${ev.id}')" 
                     class="badge-check w-full py-1.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center shadow-xs border cursor-pointer active:scale-95 ${
                       item.rec.done 
-                        ? (isLate ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-500' : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500')
+                        ? (isLate ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-500' : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 border-emerald-500')
                         : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600 flex-row gap-1.5'
                     }"
                   >
@@ -5374,7 +5578,7 @@
                   ${[['all', 'All'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd'], ['none', 'Not set']].map(([v, l]) => `<option value="${v}" ${yearF === v ? 'selected' : ''}>${l}</option>`).join('')}
                 </select>
               </label>
-              <button type="button" onclick="app.copySpecialTeams(null, '${evId}')" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy teams (WhatsApp)</button>
+              <button type="button" onclick="app.copySpecialTeams(null, '${evId}')" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy teams (WhatsApp)</button>
             </div>
           </div>`;
 
@@ -5482,7 +5686,7 @@
           <section class="space-y-3" aria-labelledby="specialTasksHeading">
             <div class="flex items-center justify-between gap-3">
               <h3 id="specialTasksHeading" class="text-base font-extrabold text-white">Tasks <span class="text-sm font-semibold text-slate-500 font-mono-num">${tasks.length}</span></h3>
-              <button type="button" onclick="app.openSpecialTaskModal('${evId}')" class="px-3 py-2 text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white rounded-xl">New task</button>
+              <button type="button" onclick="app.openSpecialTaskModal('${evId}')" class="px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">New task</button>
             </div>
             ${tasks.length ? `<div class="grid lg:grid-cols-2 gap-4">${taskCards}</div>` : `<div class="border border-dashed border-slate-700 rounded-2xl p-6 text-center text-sm text-slate-400">No tasks yet.${teams.length ? ' Create a task and give it to one or more teams.' : ' Make the teams first, then add tasks.'}</div>`}
           </section>
@@ -6712,16 +6916,14 @@
         chip('SW', count(list, c => c.wing === 'SW'), 'border-rose-700/50 text-rose-300') +
         chip('Locals', count(list, c => isLocalCadet(c)), 'border-teal-700/50 text-teal-300');
 
-      const tones = { Jessami: 'text-amber-400 border-amber-700/50', Kohima: 'text-indigo-400 border-indigo-700/50', Naushera: 'text-emerald-400 border-emerald-700/50', 'No company': 'text-slate-200 border-slate-700' };
       const companies = COMPANY_CHOICES.filter(c => (coy === 'all' || c === coy) && (c !== NO_COMPANY || coy === c || cadets.some(x => x.company === c)));
-      host.className = `grid gap-4 ${companies.length > 1 ? 'lg:grid-cols-3' : ''}`;
       if (!cadets.length) { host.innerHTML = '<div class="border border-slate-800 bg-slate-900 rounded-2xl p-6 text-sm text-slate-400">The roster is loading or empty.</div>'; return; }
       host.innerHTML = companies.map(company => {
         const people = list.filter(c => c.company === company);
         const total = count(cadets, c => c.company === company);
-        return `<section class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden ${company === NO_COMPANY && companies.length > 1 ? 'lg:col-span-3' : ''}" aria-label="${company === NO_COMPANY ? 'No company (CSM, CQMS)' : company + ' Company'}">
+        return `<section class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden " aria-label="${company === NO_COMPANY ? 'No company (CSM, CQMS)' : company + ' Company'}">
           <header class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
-            <h3 class="font-extrabold ${tones[company].split(' ')[0]}">${company === NO_COMPANY ? 'No company <span class="text-xs font-semibold text-slate-500">CSM, CQMS</span>' : company}</h3>
+            <h3 class="font-extrabold ">${company === NO_COMPANY ? 'No company <span class="text-xs font-semibold text-slate-500">CSM, CQMS</span>' : company}</h3>
             <span class="text-xs text-slate-400 font-mono-num">${people.length}${people.length !== total ? ` of ${total}` : ''} cadet${total === 1 ? '' : 's'}</span>
           </header>
           ${people.length ? `<ul class="divide-y divide-slate-800/60">${people.map(c => `
@@ -6873,7 +7075,7 @@
           <span class="rounded-full bg-amber-500 text-slate-950 px-3 py-1.5 text-sm font-black" id="availableCount">${available.length}</span>
         </div>
         <div class="flex flex-wrap items-center gap-2 mb-3">
-          <button type="button" id="availCopyBtn" onclick="copyAvailableForWhatsApp()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy list for WhatsApp</button>
+          <button type="button" id="availCopyBtn" onclick="copyAvailableForWhatsApp()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy list for WhatsApp</button>
           ${canEdit && available.length ? `<button type="button" onclick="toggleAvailTickAll()" class="px-3 py-2 text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 rounded-xl">Tick / untick all</button>
           <button type="button" id="availCallBtn" onclick="app.recordCallOut()" class="px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Mark ticked as called for work</button>` : ''}
           ${!canEdit ? '<span class="text-[11px] text-slate-500">Sign in as an editor to record call-outs.</span>' : ''}
@@ -6899,7 +7101,7 @@
         </div>`;
       };
       results.innerHTML = header + (available.length
-        ? `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">${available.map(card).join('')}</div>`
+        ? `<div class="avail-list">${available.map(card).join('')}</div>`
         : `<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-5 text-center text-sm text-slate-400">No cadets ${filters ? 'matching these filters ' : ''}are marked free for this slot.</div>`);
       updateAvailActionBar();
 
@@ -7155,13 +7357,13 @@
     // the cadet) see them. An approved request becomes a report on the parade. A screenshot can go with
     // it; it is deleted once the request is decided and the parade is over.
     //   { id, paradeId, cadetId, kind, reason, status: 'pending'|'approved'|'rejected', note, at, decidedBy, hasImage, mine }
-    const REQ = { list: [], at: 0, loading: null };
+    const REQ = { list: [], at: 0, loading: null, failed: false };
     function loadRequests(force) {
       if (typeof app === 'undefined' || !app?.isApproved?.()) return Promise.resolve();
       if (REQ.loading) return REQ.loading;
       if (!force && Date.now() - REQ.at < 20000) return Promise.resolve();
-      REQ.loading = api('requests').then(r => { REQ.list = Array.isArray(r.requests) ? r.requests : []; })
-        .catch(e => console.warn('CadetFlow requests:', e))
+      REQ.loading = api('requests').then(r => { REQ.list = Array.isArray(r.requests) ? r.requests : []; REQ.failed = false; })
+        .catch(e => { REQ.failed = true; console.warn('CadetFlow requests:', e); })
         .finally(() => { REQ.at = Date.now(); REQ.loading = null; renderParadePage(); renderCompanyPage(); });
       return REQ.loading;
     }
@@ -7431,7 +7633,7 @@
           x.seriesId ? '<span class="par-tag">Repeats</span>' : '',
         ].filter(Boolean).join('');
         return `<button type="button" onclick="openParadeDetail('${esc(x.id)}')" class="lift par-card text-left rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-amber-600/70">
-          <p class="text-[11px] font-bold text-amber-400">${esc(paradeDay(x.reportAt))} · ${esc(paradeClock(x.reportAt))}</p>
+          <p class="text-[11px] font-bold text-amber-400">${esc(paradeDay(x.reportAt))}, ${esc(paradeClock(x.reportAt))}</p>
           <p class="text-base font-extrabold text-white mt-0.5">${esc(x.title)}</p>
           ${x.venue ? `<p class="text-xs text-slate-400 mt-0.5">${esc(x.venue)}</p>` : ''}
           ${tags ? `<div class="flex flex-wrap gap-1 mt-2">${tags}</div>` : ''}
@@ -7443,7 +7645,7 @@
         const k = paradeCounts(x);
         const marked = k.present + k.late + k.absent > 0;
         return `<button type="button" onclick="openParadeDetail('${esc(x.id)}')" class="w-full text-left rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 hover:border-amber-600/70 flex flex-wrap items-center justify-between gap-2">
-          <span class="min-w-0"><span class="block text-sm font-bold text-white">${esc(x.title)}${x.minutes?.text ? ' <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-700 text-slate-300">Minutes</span>' : ''}</span><span class="block text-[11px] text-slate-500">${esc(paradeDay(x.reportAt))} · ${esc(paradeClock(x.reportAt))}${x.venue ? ' · ' + esc(x.venue) : ''}</span></span>
+          <span class="min-w-0"><span class="block text-sm font-bold text-white">${esc(x.title)}${x.minutes?.text ? ' <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-700 text-slate-300">Minutes</span>' : ''}</span><span class="block text-[11px] text-slate-500">${esc(paradeDay(x.reportAt))}, ${esc(paradeClock(x.reportAt))}${x.venue ? ', ' + esc(x.venue) : ''}</span></span>
           <span class="text-xs font-semibold ${marked ? 'text-slate-300' : 'text-amber-300'}">${marked ? `<span class="text-emerald-300">${k.present} present</span> · <span class="text-sky-300">${k.late} late</span> · <span class="text-rose-300">${k.absent} absent</span>` : 'Attendance not marked'}</span>
         </button>`;
       }).join('') + (past.length > 5 ? `<button type="button" onclick="PAR.pastAll = !PAR.pastAll; renderParadePage()" class="w-full py-2 text-xs font-bold text-slate-400 hover:text-white">${PAR.pastAll ? 'Show fewer' : `Show all ${past.length} past parades`}</button>` : '') : '<p class="text-sm text-slate-500">No past parades yet.</p>';
@@ -7480,7 +7682,7 @@
             <div class="min-w-0">
               <p class="text-[11px] font-bold text-amber-400">${esc(paradeDay(pd.reportAt))}</p>
               <h2 class="text-xl sm:text-2xl font-black text-white leading-tight">${esc(pd.title)}</h2>
-              <p class="text-xs text-slate-500 mt-1">${esc(paradeAudience(pd))} · ${cadets.length} cadet${cadets.length === 1 ? '' : 's'} expected</p>
+              <p class="text-xs text-slate-500 mt-1">${esc(paradeAudience(pd))}, ${cadets.length} cadet${cadets.length === 1 ? '' : 's'} expected</p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
               <button type="button" onclick="openParadeModal('${id}')" class="parade-only px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Edit</button>
@@ -7488,7 +7690,7 @@
             </div>
           </div>
           ${PAR.more ? `<div class="flex flex-wrap gap-2 fx-enter" id="paradeMore">
-              <button type="button" onclick="copyParadeAnnouncement('${id}')" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy announcement</button>
+              <button type="button" onclick="copyParadeAnnouncement('${id}')" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy announcement</button>
               ${upcomingPd ? `<button type="button" onclick="downloadParadeCalendar('${id}')" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Add to calendar</button>` : ''}
               ${upcomingPd ? `<button type="button" onclick="sendParadeNotification('${id}')" class="parade-only px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Send notification</button>` : ''}
               <button type="button" onclick="deleteParade('${id}')" class="admin-only px-3 py-2 text-xs font-bold border border-rose-900/60 text-rose-300 hover:bg-rose-950/40 rounded-xl">Delete</button>
@@ -7574,7 +7776,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="openRollCall('${id}', PAR.coy === 'all' ? '' : PAR.coy)" class="attendance-only px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Roll call</button>
-              <button type="button" onclick="copyParadeAttendance('${id}')" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy attendance</button>
+              <button type="button" onclick="copyParadeAttendance('${id}')" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy attendance</button>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
@@ -8753,7 +8955,7 @@
       document.getElementById('uniCartActions').innerHTML = `
         <button type="button" onclick="placeUniformOrder(false)" class="uni-edit ${btn} ${n ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}" ${n ? '' : 'disabled'}>Order cart${n ? ` (${n})` : ''}</button>
         <button type="button" onclick="placeUniformOrder(true)" class="uni-edit ${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100" ${all ? '' : 'disabled'}>Order all${all ? ` (${all})` : ''}</button>
-        <button type="button" onclick="copyUniformCartList()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white" ${all ? '' : 'disabled'}>Copy list</button>
+        <button type="button" onclick="copyUniformCartList()" class="${btn} bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200" ${all ? '' : 'disabled'}>Copy list</button>
         ${n ? `<button type="button" onclick="UNI.cart.clear(); renderUniformCart()" class="${btn} text-slate-400 hover:text-white">Empty cart</button>` : ''}`;
       const dHost = document.getElementById('uniDeadlineEdit');
       if (dHost && !(dHost.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) {
@@ -8869,7 +9071,7 @@
       const actions = [
         `<button type="button" onclick="markUniformOrder('receive')" class="uni-edit ${btn} ${t.receive.length ? 'bg-sky-600 hover:bg-sky-500 text-white' : 'bg-slate-800 text-slate-500'}" ${t.receive.length ? '' : 'disabled'} title="The items came from the shop. Cadets are told to collect them at their next parade and what to pay.">${label('Received', 'Receive all', t.receive.length)}</button>`,
         `<button type="button" onclick="markUniformOrder('collect')" class="uni-edit ${btn} ${t.collect.length ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}" ${t.collect.length ? '' : 'disabled'} title="Handed over to the cadet. Paying can come later.">${label('Collected', 'Collect all', t.collect.length)}</button>`,
-        `<button type="button" onclick="markUniformOrder('pay')" class="uni-edit ${btn} ${t.pay.length ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500'}" ${t.pay.length ? '' : 'disabled'}>${label('Paid', 'All paid', t.pay.length)}</button>`,
+        `<button type="button" onclick="markUniformOrder('pay')" class="uni-edit ${btn} ${t.pay.length ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200' : 'bg-slate-800 text-slate-500'}" ${t.pay.length ? '' : 'disabled'}>${label('Paid', 'All paid', t.pay.length)}</button>`,
       ];
       if (t.back.length) actions.push(`<button type="button" onclick="markUniformOrder('back')" class="uni-edit ${btn} bg-slate-800 border border-slate-700 text-slate-300" title="Collected goes back to received; received goes back to ordered">Step back (${t.back.length})</button>`);
       if (t.picked && t.list.some(r => r.status !== 'received')) actions.push(`<button type="button" onclick="deleteUniformRequests([...UNI.sel])" class="uni-edit ${btn} border border-rose-900/60 text-rose-300">Remove (${t.picked})</button>`);
@@ -9236,7 +9438,7 @@
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <p id="uniAskHint" class="text-[11px] text-slate-500">CQMS gets a notification. Once asked, it cannot be withdrawn.</p>
-                <button type="button" id="uniAskBtn" onclick="askUniform()" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl">Ask</button>
+                <button type="button" id="uniAskBtn" onclick="askUniform()" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Ask</button>
               </div>
             </div>
           </details>`;
@@ -9635,162 +9837,7 @@
     }
 
     // ==================== MOTION ====================
-    // Everything here responds to the pointer or to a press. Disabled for reduced motion;
-    // the pointer light is skipped on touch screens.
-    (function setupMotion() {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const fine = window.matchMedia('(pointer: fine)').matches;
-      const root = document.documentElement;
-
-      // Split the home title into letters for its one-time entrance.
-      document.querySelectorAll('[data-split]').forEach(el => {
-        const text = el.textContent;
-        el.setAttribute('aria-label', text);
-        el.innerHTML = [...text].map((ch, i) => `<span class="ch" aria-hidden="true" style="--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
-      });
-
-      // ---- Background grid: 44px map-reference squares; around the pointer the lines bend
-      // outward like a magnifying lens and get brighter. Drawn on one canvas, only redrawn
-      // while something is moving.
-      const canvas = document.createElement('canvas');
-      canvas.id = 'fxGrid';
-      canvas.setAttribute('aria-hidden', 'true');
-      document.body.prepend(canvas);
-      const ctx = canvas.getContext('2d');
-      const GRID = { cell: 44, radius: 190, strength: 0.85, lightRadius: 340 };
-      const lens = { x: innerWidth / 2, y: innerHeight / 3, tx: innerWidth / 2, ty: innerHeight / 3, s: 0, ts: 0 };
-      let gridW = 0, gridH = 0, gridRunning = false;
-
-      function sizeGrid() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        gridW = innerWidth; gridH = innerHeight;
-        canvas.width = Math.round(gridW * dpr); canvas.height = Math.round(gridH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawGrid();
-      }
-
-      // Lens: a point at distance r from the centre moves out to R·g(r/R), g(t) = t + k·t·(1−t)².
-      // g is increasing for k < 3, so lines never cross; centre magnification is 1 + k.
-      function warp(px, py) {
-        if (lens.s < 0.001) return [px, py];
-        const dx = px - lens.x, dy = py - lens.y, r = Math.hypot(dx, dy), R = GRID.radius;
-        if (r >= R || r === 0) return [px, py];
-        const t = r / R, k = GRID.strength * lens.s;
-        const f = (t + k * t * (1 - t) * (1 - t)) / t;
-        return [lens.x + dx * f, lens.y + dy * f];
-      }
-
-      function strokeLines(style) {
-        ctx.strokeStyle = style;
-        ctx.beginPath();
-        const c = GRID.cell, R = GRID.radius, step = 6;
-        const near = lens.s > 0.001;
-        // Vertical lines
-        for (let x = 0.5; x <= gridW + 1; x += c) {
-          if (near && Math.abs(x - lens.x) < R) {
-            const y0 = Math.max(0, lens.y - R), y1 = Math.min(gridH, lens.y + R);
-            ctx.moveTo(x, 0); ctx.lineTo(x, y0);
-            for (let y = y0; y <= y1; y += step) { const [wx, wy] = warp(x, y); ctx.lineTo(wx, wy); }
-            ctx.lineTo(x, y1); ctx.lineTo(x, gridH);
-          } else { ctx.moveTo(x, 0); ctx.lineTo(x, gridH); }
-        }
-        // Horizontal lines
-        for (let y = 0.5; y <= gridH + 1; y += c) {
-          if (near && Math.abs(y - lens.y) < R) {
-            const x0 = Math.max(0, lens.x - R), x1 = Math.min(gridW, lens.x + R);
-            ctx.moveTo(0, y); ctx.lineTo(x0, y);
-            for (let x = x0; x <= x1; x += step) { const [wx, wy] = warp(x, y); ctx.lineTo(wx, wy); }
-            ctx.lineTo(x1, y); ctx.lineTo(gridW, y);
-          } else { ctx.moveTo(0, y); ctx.lineTo(gridW, y); }
-        }
-        ctx.stroke();
-      }
-
-      function drawGrid() {
-        ctx.clearRect(0, 0, gridW, gridH);
-        ctx.lineWidth = 1;
-        strokeLines('rgba(108,180,228,.035)');           // the faint grid everywhere
-        if (lens.s > 0.001) {                             // brighter lines around the pointer
-          const g = ctx.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, GRID.lightRadius);
-          g.addColorStop(0, `rgba(108,180,228,${(0.15 * lens.s).toFixed(3)})`);
-          g.addColorStop(0.4, `rgba(108,180,228,${(0.055 * lens.s).toFixed(3)})`);
-          g.addColorStop(0.72, 'rgba(108,180,228,0)');
-          strokeLines(g);
-        }
-      }
-
-      function gridFrame() {
-        lens.x += (lens.tx - lens.x) * 0.18;
-        lens.y += (lens.ty - lens.y) * 0.18;
-        lens.s += (lens.ts - lens.s) * 0.12;
-        drawGrid();
-        const moving = Math.abs(lens.tx - lens.x) + Math.abs(lens.ty - lens.y) > 0.2 || Math.abs(lens.ts - lens.s) > 0.002;
-        if (moving) requestAnimationFrame(gridFrame); else { gridRunning = false; }
-      }
-      const kickGrid = () => { if (!gridRunning) { gridRunning = true; requestAnimationFrame(gridFrame); } };
-
-      window.addEventListener('resize', sizeGrid);
-      sizeGrid();
-
-      // Press feedback: ripple from the exact point you pressed.
-      document.addEventListener('pointerdown', e => {
-        const btn = e.target.closest('button, .af-chip, [role="button"]');
-        if (!btn || btn.disabled || reduce) return;
-        const cs = getComputedStyle(btn);
-        if (cs.position === 'static') btn.style.position = 'relative';
-        btn.style.overflow = 'hidden';
-        const r = btn.getBoundingClientRect();
-        const dot = document.createElement('span');
-        dot.className = 'fx-ripple';
-        dot.style.left = `${e.clientX - r.left}px`;
-        dot.style.top = `${e.clientY - r.top}px`;
-        dot.style.setProperty('--rip', Math.ceil(Math.hypot(r.width, r.height) / 6) + 2);
-        btn.appendChild(dot);
-        setTimeout(() => dot.remove(), 600);
-      }, { passive: true });
-
-      if (reduce || !fine) return; // static grid for reduced motion and touch screens
-
-      let tiltEl = null, magnetEl = null;
-      const PRIMARY = /\bbg-(amber|emerald|violet)-(500|600)\b/;
-
-
-      function resetTilt(el) { if (el) { el.style.transform = ''; } }
-      function resetMagnet(el) { if (el) { el.style.translate = ''; } }
-
-      document.addEventListener('pointermove', e => {
-        if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-        if (lens.ts === 0 && lens.s < 0.01) { lens.x = e.clientX; lens.y = e.clientY; } // appear where the pointer is
-        lens.tx = e.clientX; lens.ty = e.clientY; lens.ts = 1;
-        kickGrid();
-
-        const t = e.target instanceof Element ? e.target : null;
-
-        // Task Master tiles lean toward the pointer.
-        const tile = t && t.closest('.module-card');
-        if (tile !== tiltEl) { resetTilt(tiltEl); tiltEl = tile; }
-        if (tile) {
-          const r = tile.getBoundingClientRect();
-          const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
-          tile.style.transform = `perspective(900px) rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 6).toFixed(2)}deg) translateY(-2px)`;
-        }
-
-        // Primary buttons are slightly magnetic.
-        const btn = t && t.closest('button');
-        const magnet = btn && PRIMARY.test(btn.className) ? btn : null;
-        if (magnet !== magnetEl) { resetMagnet(magnetEl); magnetEl = magnet; }
-        if (magnet) {
-          const r = magnet.getBoundingClientRect();
-          const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-          magnet.style.translate = `${(dx * 0.18).toFixed(1)}px ${(dy * 0.28).toFixed(1)}px`;
-        }
-      }, { passive: true });
-
-      document.documentElement.addEventListener('mouseleave', () => { lens.ts = 0; kickGrid(); });
-      document.addEventListener('pointerleave', () => { lens.ts = 0; kickGrid(); resetTilt(tiltEl); tiltEl = null; resetMagnet(magnetEl); magnetEl = null; });
-      window.addEventListener('blur', () => { resetTilt(tiltEl); tiltEl = null; resetMagnet(magnetEl); magnetEl = null; });
-    })();
-
+    // Only what a person does moves: opening, pressing, confirming. Nothing animates by itself.
     // ---- The site's own confirm / question / message box, instead of the browser's pop-ups (which on
     // phones say "…github.io says", and which some browsers let people block, after which confirm()
     // quietly answers no). All return a Promise:
@@ -10494,7 +10541,7 @@
               <div class="flex flex-wrap gap-1.5">${(c.cadetIds || []).map(id => `<button type="button" onclick="openCadetProfile('${esc(id)}')" class="af-chip text-[11px]">${esc(cadetLabel(id))}</button>`).join('') || '<span class="text-xs text-slate-500">No cadets added.</span>'}</div>
               ${photoLinkHtml(c.photos, 'Photos of this camp')}
               ${canNominalRoll() ? campPapersHtml(c) : ''}
-              ${canNominalRoll() && (c.cadetIds || []).length ? `<div class="flex flex-wrap gap-2"><button type="button" onclick="downloadNominalRoll('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Nominal roll (Excel)</button>${campPapers(c).length ? `<button type="button" onclick="downloadCampPapers('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Papers list (Excel)</button>` : ''}</div>` : ''}
+              ${canNominalRoll() && (c.cadetIds || []).length ? `<div class="flex flex-wrap gap-2"><button type="button" onclick="downloadNominalRoll('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg">Nominal roll (Excel)</button>${campPapers(c).length ? `<button type="button" onclick="downloadCampPapers('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Papers list (Excel)</button>` : ''}</div>` : ''}
               ${edit ? `<div class="flex gap-2"><button type="button" onclick="openCampModal('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-slate-700 text-slate-200 rounded-lg">Edit</button>
                 <button type="button" onclick="deleteCamp('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-bold border border-rose-900/60 text-rose-300 rounded-lg">Delete</button></div>` : ''}
             </div>` : ''}
@@ -10845,7 +10892,7 @@
       const locals = admin ? (cfState()?.cadets || []).filter(c => isLocalCadet(c, cfg)) : [];
       host.innerHTML = head + `
         ${admin ? `<div class="flex flex-wrap gap-2">
-            <button type="button" onclick="copyMessDuty()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy for WhatsApp</button>
+            <button type="button" onclick="copyMessDuty()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy for WhatsApp</button>
             <button type="button" onclick="MESS.settings = !MESS.settings; renderMessCard()" aria-expanded="${MESS.settings}" class="px-3 py-2 text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 rounded-xl">Settings</button>
           </div>` : ''}
         ${mine ? `<p class="mess-mine-note">You are on it: <b>${mine.date === today ? 'today' : esc(dayLabel(mine.date))}</b></p>` : ''}
@@ -10895,7 +10942,7 @@
       host.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div><h3 id="uniPaySumHeading" class="font-extrabold text-white">Payments</h3><p class="text-xs text-slate-400 mt-0.5">Money for placed orders: paid, waiting for you to check, and not paid yet. "Who still owes" counts only items already with you or collected.</p></div>
-          ${owing.length ? '<button type="button" onclick="copyUniformOwing()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy who still owes</button>' : ''}
+          ${owing.length ? '<button type="button" onclick="copyUniformOwing()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy who still owes</button>' : ''}
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${[['Billed', all.billed, 'text-white'], ['Paid', all.collected, 'text-emerald-300'], ['To check', all.waiting, 'text-amber-300'], ['Not paid', all.unpaid, 'text-rose-300']].map(([l, v, tone]) => `<div class="pay-tile"><p class="text-[11px] text-slate-400">${l}</p><b class="${tone} font-mono-num" data-money="${v}">${esc(rupees(v))}</b></div>`).join('')}
@@ -11031,7 +11078,7 @@
     // ---- Small motion helpers used across the pages
     /** Cards of a page that just opened come in one after another. */
     function staggerIn(root) {
-      if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      return; // pages open at once; motion is kept for what a person does
       const h = window.innerHeight;
       const els = [...root.querySelectorAll('.rounded-2xl, .nb-item, #paradeUpcoming > *, #paradePast > *, .tool-row, .act-row, .mess-day')]
         .filter(el => !el.closest('.hidden') && el.offsetParent !== null && el.getBoundingClientRect().top < h).slice(0, 14);
@@ -11073,7 +11120,7 @@
       });
     }, { rootMargin: '0px 0px -6% 0px' }) : null;
     function revealBelow(root) {
-      if (!root || !revealer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      return;
       const h = window.innerHeight;
       root.querySelectorAll('.rounded-2xl, .nb-item, .act-row, .mess-day, .camp-row').forEach(el => {
         if (el.closest('.hidden, .fixed') || el.offsetParent === null || el.classList.contains('rv')) return;
@@ -11084,26 +11131,6 @@
       });
     }
 
-    // A faint light follows the mouse across the card under it.
-    (function cardGlow() {
-      if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      let last = null, raf = 0, ev = null;
-      document.addEventListener('pointermove', e => {
-        ev = e;
-        if (raf) return;
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          const card = ev.target instanceof Element ? ev.target.closest('main .rounded-2xl') : null;
-          if (last && last !== card) last.classList.remove('cf-glow');
-          last = card;
-          if (!card) return;
-          const r = card.getBoundingClientRect();
-          card.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
-          card.style.setProperty('--my', (ev.clientY - r.top) + 'px');
-          card.classList.add('cf-glow');
-        });
-      }, { passive: true });
-    })();
 
     // Online now: how many devices have CadetFlow open (Supabase Realtime presence).
     // Each device sends only a random id it keeps for itself; no names or emails go out.
@@ -14306,7 +14333,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       host.innerHTML = cq ? `<div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-extrabold text-white">Equipment issued <span class="text-sm text-slate-500 font-mono-num">${out.length}</span></h3>
           <p class="text-xs text-slate-400 mt-0.5">Rifles, slings, books and anything else lent to cadets. A cadet is told once when their item is past its return date.</p></div>
           <div class="flex flex-wrap gap-2"><button type="button" onclick="openEquipModal()" class="px-3 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl">Issue equipment</button>
-            ${out.length ? '<button type="button" onclick="copyEquipment()" class="px-3 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl">Copy list</button>' : ''}</div></div>
+            ${out.length ? '<button type="button" onclick="copyEquipment()" class="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl">Copy list</button>' : ''}</div></div>
         ${out.length ? `<ul class="divide-y divide-slate-800/70">${out.map(x => row(x, true)).join('')}</ul>` : '<p class="text-xs text-slate-500">Nothing out at the moment.</p>'}
         ${back.length ? `<button type="button" onclick="EQ.showReturned = !EQ.showReturned; renderEquipCard()" aria-expanded="${EQ.showReturned}" class="px-3 py-1.5 text-[11px] font-bold rounded-lg border border-slate-700 text-slate-300">${EQ.showReturned ? 'Hide returned' : `Show returned (${back.length})`}</button>
           ${EQ.showReturned ? `<ul class="divide-y divide-slate-800/70">${back.slice(0, 50).map(x => row(x, true)).join('')}</ul>` : ''}` : ''}`
@@ -14989,7 +15016,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
     // One page per company: what needs doing, the next parade, turnout, tasks, camps and every cadet.
     // Everyone sees the totals. Names with low attendance need `attendance` power, requests need `requests`
     // (requestsForCadet), dues need `uniform`, camp papers need canNominalRoll().
-    const COY = { k: '', sort: 'attention', all: false };
+    const COY = { k: '', sort: 'attention', all: false, allTasks: false };
     const DAY_MS = 86400000;
     function coyPicked() {
       if (TROPHY_COYS.includes(COY.k)) return COY.k;
@@ -14999,7 +15026,7 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
     }
     function pickCompany(k) {
       if (!TROPHY_COYS.includes(k)) return;
-      COY.k = k; COY.all = false;
+      COY.k = k; COY.all = COY.allTasks = false;
       try { localStorage.setItem('cf-company', k); } catch (_) {}
       renderCompanyPage();
     }
@@ -15106,66 +15133,67 @@ Rules: start each block of questions with "Cert:" (B, C or both) and "Subject:" 
       if (!host || !cfState() || !isVisible('companyPage')) return;
       const esc = escapeHtml, k = coyPicked(), sees = app.can('attendance');
       const cadets = coyCadets(k), turn = coyTurnout(k), tasks = coyTasks(k), next = coyNext(k), needs = coyNeeds(k), pts = trophyTotals();
-      const card = 'bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5';
-      const btn = 'coy-btn px-3 py-2 text-sm font-bold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200';
       const count = f => cadets.filter(f).length;
+      document.getElementById('companyPage').style.setProperty('--coy', TREND_COLOURS[k]);
       document.querySelectorAll('#companyTabs [data-coy]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coy === k)));
       document.getElementById('companyHeading').textContent = `${k} company`;
-      const years = YEARS.map(y => [y, count(c => c.year === y)]).filter(x => x[1]).map(([y, n]) => `${n} in ${y} year`);
-      document.getElementById('companySub').textContent = [`${cadets.length} cadets`, `${count(c => c.wing === 'SD')} SD, ${count(c => c.wing === 'SW')} SW`, ...years].join(' · ');
-      document.getElementById('companyExcel').classList.toggle('hidden', !sees);
+      document.getElementById('companySub').textContent = cadets.length ? `${cadets.length} cadets: ${count(c => c.wing === 'SD')} SD and ${count(c => c.wing === 'SW')} SW` : 'No cadets on the roster';
+      document.getElementById('companyExcel').classList.toggle('hidden', !sees || !cadets.length);
+      if (!cadets.length) { host.innerHTML = `<p class="coy-quiet">Nobody on the roster is in ${esc(k)} yet. Cadets show here once their company is set on the Cadet Roster page.</p>`; return; }
 
-      const totalDone = tasks.reduce((s, t) => s + t.done, 0), totalCounted = tasks.reduce((s, t) => s + t.counted, 0);
-      const rank = TROPHY_COYS.filter(x => pts[x] > pts[k]).length + 1, anyPts = TROPHY_COYS.some(x => pts[x] > 0);
-      const fact = (label, value, sub) => `<div class="coy-fact"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
-      const change = turn.change == null ? `${turn.list.length} marked ${turn.list.length === 1 ? 'parade' : 'parades'}` : turn.change === 0 ? 'Steady over the last 3 parades' : `${turn.change > 0 ? 'Up' : 'Down'} ${Math.abs(turn.change)} points over the last 3 parades`;
-      const facts = `<div class="coy-facts">
-        ${fact('Attendance', turn.pct == null ? 'None yet' : turn.pct + '%', turn.pct == null ? 'No parade has been marked' : change)}
-        ${fact('Tasks done', totalCounted ? pctOf(totalDone, totalCounted) + '%' : 'None open', totalCounted ? `${totalDone} of ${totalCounted} across ${tasks.length} open` : 'No open tasks')}
-        ${fact('Rolling trophy', anyPts ? placeWord(rank) : 'Not started', anyPts ? `${trophyNum(pts[k])} points` : 'No events yet')}</div>`;
-
-      const needHtml = needs.length ? `<section class="${card} coy-needs" aria-labelledby="coyNeedsH"><h3 id="coyNeedsH" class="font-extrabold text-white text-lg">Needs you now</h3>
-        <ul>${needs.map(x => `<li><div class="min-w-0"><b>${esc(x.text)}</b><small>${esc(x.sub)}</small></div><button type="button" class="${btn}" onclick="${x.go}">${esc(x.label)}</button></li>`).join('')}</ul></section>` : '';
+      // Attendance: the figure as a sentence, then a column for each of the last marked parades, oldest first.
+      const day = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const cols = turn.list.slice(0, 7).reverse();
+      const change = turn.change ? `The last 3 parades are ${Math.abs(turn.change)} points ${turn.change > 0 ? 'better' : 'worse'} than the 3 before. ` : '';
+      const turnHtml = `<section class="coy-turn" id="coyTurnout" aria-label="Attendance">${cols.length ? `
+        <p class="coy-say" style="margin:0;color:#fff">${turn.pct}% of ${esc(k)} turns up</p>
+        <p>${change}Each column is a parade; the white line is all three companies.</p>
+        <ul class="coy-cols">${cols.map(t => { const p = pctOf(t.a, t.n), u = pctOf(t.ua, t.un), text = `${t.pd.title}, ${paradeDay(t.pd.reportAt)}: ${t.a} of ${t.n} came. All companies ${u}%`;
+          return `<li title="${esc(text)}"><span class="sr-only">${esc(text)}</span><b aria-hidden="true">${p}%</b><i aria-hidden="true" style="--p:${p};--u:${u}"></i></li>`; }).join('')}</ul>
+        <ul class="coy-dates" aria-hidden="true">${cols.map(t => `<li>${esc(day(t.pd.reportAt))}</li>`).join('')}</ul>`
+        : `<p class="coy-say" style="margin:0;color:#fff">No parade marked yet</p><p>Attendance for ${esc(k)} shows here after the first roll call.</p>`}</section>`;
 
       const names = list => list.map(c => esc(`${c.rank || 'CDT'} ${c.name}`)).join(', ');
-      const nextHtml = `<section class="${card} space-y-3" id="coyNext"><h3 class="font-extrabold text-white text-lg">Next parade</h3>${next ? `
-        <p class="text-base text-slate-200"><b class="text-white">${esc(next.pd.title)}</b><br>${esc(paradeDay(next.pd.reportAt))}, ${esc(paradeClock(next.pd.reportAt))}${next.pd.venue ? `, ${esc(next.pd.venue)}` : ''}</p>
-        <p class="text-sm text-slate-300">${next.exp.length} from ${esc(k)} expected${next.likely && sees ? `, about <b class="text-white">${next.likely.likely}</b> likely to come` : ''}.</p>
-        ${sees && next.out.length ? `<p class="text-sm text-slate-300"><b class="text-white">Not coming (${next.out.length}):</b> ${names(next.out)}</p>` : ''}
-        ${sees && next.late.length ? `<p class="text-sm text-slate-300"><b class="text-white">Coming late (${next.late.length}):</b> ${names(next.late)}</p>` : ''}
-        <button type="button" class="${btn}" onclick="switchCadetFlowPage('parades'); openParadeDetail('${esc(next.pd.id)}')">Open parade</button>` : '<p class="text-sm text-slate-400">Nothing planned for this company yet.</p>'}</section>`;
+      const nextHtml = `<section class="coy-next" id="coyNext">${next ? `<h3>${esc(next.pd.title)}, ${esc(new Date(next.pd.reportAt).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+        <p>Report at ${esc(paradeClock(next.pd.reportAt))}${next.pd.venue ? `, ${esc(next.pd.venue)}` : ''}. ${next.exp.length} from ${esc(k)} expected${next.likely && sees ? `, about ${next.likely.likely} likely to come` : ''}.</p>
+        ${sees && next.out.length ? `<p><b>Not coming (${next.out.length}):</b> ${names(next.out)}</p>` : ''}
+        ${sees && next.late.length ? `<p><b>Coming late (${next.late.length}):</b> ${names(next.late)}</p>` : ''}
+        <button type="button" class="coy-link" onclick="switchCadetFlowPage('parades'); openParadeDetail('${esc(next.pd.id)}')">Open parade</button>`
+        : `<h3>No parade planned</h3><p>The next one for ${esc(k)} shows here once it is added.</p><button type="button" class="coy-link" onclick="switchCadetFlowPage('parades')">Open Parades</button>`}</section>`;
 
-      const taskHtml = `<section class="${card} space-y-3" id="coyTasks"><h3 class="font-extrabold text-white text-lg">Open tasks</h3>${tasks.length ? `<ul class="coy-list">${tasks.map(t => {
-          const p = pctOf(t.done, t.counted) ?? 100, due = toTime(t.ev.deadline), late = due && due < Date.now() && t.pending.length;
-          return `<li><div class="flex items-baseline justify-between gap-3"><button type="button" class="cf-name-link text-left text-base font-bold text-white" onclick="openCompanyTask('${esc(t.ev.id)}')">${esc(t.ev.title)}</button><b class="text-white whitespace-nowrap">${t.done} of ${t.counted}</b></div>
-            <div class="turn-bar" aria-hidden="true"><i style="width:${p}%"></i></div>
-            <div class="flex items-center justify-between gap-3 mt-1.5"><small class="${late ? 'text-rose-300' : 'text-slate-400'}">${due ? `${late ? 'Was due' : 'Due'} ${esc(paradeDay(due))}` : 'No deadline'}</small>
-            ${t.pending.length ? `<button type="button" class="${btn}" onclick="copyCompanyPending('${esc(t.ev.id)}')">Copy ${t.pending.length} pending</button>` : '<small class="text-emerald-300">Everyone is done</small>'}</div></li>`;
-        }).join('')}</ul>` : '<p class="text-sm text-slate-400">No open tasks for this company.</p>'}</section>`;
+      // What a senior should act on. Requests come from the server, so they can be loading or have failed.
+      const asks = app.can('requests'), senior = sees || asks || app.can('uniform') || canNominalRoll();
+      const reqLine = !asks ? '' : REQ.failed ? '<li><b>Requests could not be loaded</b><span>Check your connection.</span><button type="button" class="coy-link" onclick="loadRequests(true); renderCompanyPage()">Try again</button></li>'
+        : REQ.loading && !REQ.at ? '<li><span>Loading requests</span></li>' : '';
+      const needHtml = !senior ? '' : `<section class="coy-needs"><h3>Needs you now</h3>${needs.length || reqLine ? `<ul>${needs.map(x => `<li><b>${esc(x.text)}</b><span>${esc(x.sub)}</span><button type="button" class="coy-link" onclick="${x.go}">${esc(x.label)}</button></li>`).join('')}${reqLine}</ul>`
+        : `<p class="coy-quiet">Nothing is waiting on you in ${esc(k)}.</p>`}</section>`;
 
-      const turnHtml = `<section class="${card} space-y-3" id="coyTurnout"><h3 class="font-extrabold text-white text-lg">Turnout, parade by parade</h3>${turn.list.length ? `<ul class="coy-list">${turn.list.slice(0, 6).map(t => {
-          const p = pctOf(t.a, t.n), u = pctOf(t.ua, t.un);
-          return `<li><div class="flex items-baseline justify-between gap-3"><span class="text-slate-200">${esc(t.pd.title)} <small class="text-slate-400">${esc(new Date(t.pd.reportAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }))}</small></span><b class="text-white whitespace-nowrap">${p}%</b></div>
-            <div class="turn-bar" aria-hidden="true"><i style="width:${p}%"></i></div><small class="text-slate-400">${t.a} of ${t.n} came. All companies: ${u}%</small></li>`;
-        }).join('')}</ul>` : '<p class="text-sm text-slate-400">Shows once attendance is marked for a parade.</p>'}</section>`;
+      const shownTasks = COY.allTasks ? tasks : tasks.slice(0, 6);
+      const taskHtml = `<section class="coy-tasks" id="coyTasks"><h3>Open tasks</h3>${tasks.length ? `<ul>${shownTasks.map(t => {
+          const due = toTime(t.ev.deadline), late = due && due < Date.now() && t.pending.length;
+          return `<li><b>${t.done} <small>of ${t.counted}</small></b><div class="min-w-0"><button type="button" class="cf-name-link" onclick="openCompanyTask('${esc(t.ev.id)}')">${esc(t.ev.title)}</button>
+            <p><span class="${late ? 'is-low' : ''}">${due ? `${late ? 'Was due' : 'Due'} ${esc(day(due))}` : t.pending.length ? 'No deadline' : ''}</span>${t.pending.length ? `<button type="button" class="coy-link" onclick="copyCompanyPending('${esc(t.ev.id)}')">Copy ${t.pending.length} pending</button>` : '<span>Everyone is done</span>'}</p></div></li>`;
+        }).join('')}</ul>${tasks.length > shownTasks.length ? `<button type="button" class="coy-link" onclick="COY.allTasks = true; renderCompanyPage()">Show all ${tasks.length} tasks</button>` : ''}` : `<p class="coy-quiet">${esc(k)} has no open tasks.</p>`}</section>`;
 
-      const side = TROPHY_COYS.map(x => { const t = coyTurnout(x), ts = coyTasks(x), d = ts.reduce((s, y) => s + y.done, 0), n = ts.reduce((s, y) => s + y.counted, 0); return { x, n: coyCadets(x).length, pct: t.pct, tasks: pctOf(d, n) }; });
-      const compareHtml = `<section class="${card} space-y-3" id="coyCompare"><h3 class="font-extrabold text-white text-lg">The three companies</h3><div class="overflow-x-auto"><table class="coy-table"><thead><tr><th scope="col">Company</th><th scope="col">Cadets</th><th scope="col">Attend</th><th scope="col">Tasks</th><th scope="col">Trophy</th></tr></thead>
-        <tbody>${side.map(s => `<tr${s.x === k ? ' class="is-on"' : ''}><th scope="row"><button type="button" onclick="pickCompany('${s.x}')"><i style="background:${TREND_COLOURS[s.x]}"></i>${s.x}</button></th><td>${s.n}</td><td>${s.pct == null ? '–' : s.pct + '%'}</td><td>${s.tasks == null ? '–' : s.tasks + '%'}</td><td>${trophyNum(pts[s.x])}</td></tr>`).join('')}</tbody></table></div></section>`;
+      const trophy = TROPHY_COYS.some(x => pts[x] > 0);
+      const side = TROPHY_COYS.map(x => { const ts = coyTasks(x); return { x, n: coyCadets(x).length, pct: coyTurnout(x).pct, tasks: pctOf(ts.reduce((s, y) => s + y.done, 0), ts.reduce((s, y) => s + y.counted, 0)) }; });
+      const pc = v => v == null ? '–' : v + '%';
+      const compareHtml = `<section id="coyCompare"><h3>Side by side</h3><table class="coy-table"><thead><tr><th scope="col"><span class="sr-only">Company</span></th><th scope="col">Cadets</th><th scope="col">Turnout</th><th scope="col">Tasks</th>${trophy ? '<th scope="col">Trophy</th>' : ''}</tr></thead>
+        <tbody>${side.map(s => `<tr${s.x === k ? ' class="is-on"' : ''}><th scope="row"><button type="button" onclick="pickCompany('${s.x}')">${s.x}</button></th><td>${s.n}</td><td>${pc(s.pct)}</td><td>${pc(s.tasks)}</td>${trophy ? `<td>${trophyNum(pts[s.x])}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
 
       const today = ymd(new Date());
       const camps = campList().filter(c => (c.end || c.start || '') >= today).map(c => ({ c, n: (c.cadetIds || []).filter(id => cadetById(id)?.company === k).length })).filter(x => x.n);
-      const campHtml = camps.length ? `<section class="${card} space-y-3" id="coyCamps"><h3 class="font-extrabold text-white text-lg">Camps coming up</h3><ul class="coy-list">${camps.map(x => `<li class="flex items-baseline justify-between gap-3"><span class="text-slate-200">${esc(campTitle(x.c))} <small class="block text-slate-400">${esc(campDates(x.c))}</small></span><b class="text-white whitespace-nowrap">${x.n} going</b></li>`).join('')}</ul></section>` : '';
+      const campHtml = camps.length ? `<section class="coy-camps" id="coyCamps"><h3>Going to camp</h3><ul>${camps.map(x => `<li><b>${x.n} to ${esc(campTitle(x.c))}</b>${esc(campDates(x.c))}</li>`).join('')}</ul></section>` : '';
 
       const rows = coySorted(coyRows(k), COY.sort), shown = COY.all ? rows : rows.slice(0, 12);
-      const note = r => [sees && r.low ? '<span class="text-rose-300">Below 75%</span>' : sees && r.risk ? '<span class="text-amber-300">One miss from 75%</span>' : '',
-        r.pending.length ? `${r.pending.length} pending ${r.pending.length === 1 ? 'task' : 'tasks'}` : '', sees && r.leave ? 'On leave today' : ''].filter(Boolean).join(', ') || (sees ? 'Nothing pending' : 'No pending tasks');
-      const listHtml = `<section class="${card} space-y-3" id="coyCadets"><div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-extrabold text-white text-lg">Cadets</h3>
-          <div class="flex flex-wrap gap-2" role="group" aria-label="Order of the list">${[['attention', 'Needs attention'], ['rank', 'Rank'], ['name', 'Name']].map(([v, l]) => `<button type="button" class="af-chip text-sm" aria-pressed="${COY.sort === v}" onclick="COY.sort='${v}'; renderCompanyPage()">${l}</button>`).join('')}</div></div>
-        <ul class="coy-cadets">${shown.map(r => `<li><button type="button" onclick="openCadetProfile('${esc(r.c.id)}')"><span class="min-w-0"><b>${esc(r.c.rank || 'CDT')} ${esc(r.c.name)}</b><small>${note(r)}</small></span>${sees ? `<em>${r.pct == null ? '–' : r.pct + '%'}</em>` : ''}</button></li>`).join('')}</ul>
-        ${rows.length > shown.length ? `<button type="button" class="${btn} w-full" onclick="COY.all = true; renderCompanyPage()">Show all ${rows.length} cadets</button>` : ''}</section>`;
+      const note = r => [sees && r.low ? '<span class="is-low">Below 75%</span>' : sees && r.risk ? '<span class="is-risk">One miss from 75%</span>' : '',
+        r.pending.length ? `${r.pending.length} pending ${r.pending.length === 1 ? 'task' : 'tasks'}` : '', sees && r.leave ? 'On leave today' : ''].filter(Boolean).join(', ');
+      const listHtml = `<section class="coy-roll" id="coyCadets"><div class="coy-roll-top"><h3>Cadets</h3>
+          <div class="coy-order" role="group" aria-label="Order of the list">${[['attention', 'Needs attention'], ['rank', 'Rank'], ['name', 'Name']].map(([v, l]) => `<button type="button" aria-pressed="${COY.sort === v}" onclick="COY.sort='${v}'; renderCompanyPage()">${l}</button>`).join('')}</div></div>
+        <ul class="coy-cadets">${shown.map(r => { const n = note(r); return `<li><button type="button" onclick="openCadetProfile('${esc(r.c.id)}')"><span class="min-w-0"><b>${esc(r.c.rank || 'CDT')} ${esc(r.c.name)}</b>${n ? `<small>${n}</small>` : ''}</span>${sees && r.pct != null ? `<em>${r.pct}%</em>` : ''}</button></li>`; }).join('')}</ul>
+        ${rows.length > shown.length ? `<button type="button" class="coy-link" onclick="COY.all = true; renderCompanyPage()">Show all ${rows.length} cadets</button>` : ''}</section>`;
 
-      host.innerHTML = facts + needHtml + `<div class="grid lg:grid-cols-2 gap-4 items-start"><div class="space-y-4 min-w-0">${nextHtml}${taskHtml}${campHtml}</div><div class="space-y-4 min-w-0">${compareHtml}${turnHtml}</div></div>` + listHtml;
+      host.innerHTML = `<div class="coy-lead">${turnHtml}${nextHtml}</div>${needHtml}<div class="coy-work">${taskHtml}<div>${compareHtml}${campHtml}</div></div>${listHtml}`;
     }
 
     const HELP = [

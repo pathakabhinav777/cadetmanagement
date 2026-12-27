@@ -244,3 +244,10 @@ To go back to the old public site, follow `supabase/launch/rollback_to_public_si
 - `#companyPage` (`switchCadetFlowPage('company')`, `openCompany(k)`, `renderCompanyPage`): one page per company, own company first (`coyPicked`). Opened from the Companies row on Home, the tab on laptops and quick find; not on the six-button phone bar.
 - Everything is worked out from the shared data and the requests list, nothing new is stored: `coyTurnout`, `coyTasks`, `coyNext` (`likelyTurnout(pd, company)`), `coyNeeds` ("Needs you now"), `coyRows` (cadet list, sorting, Excel).
 - Everyone approved sees totals. `attendance` power: who is below 75%, not coming, on leave, percentages in the list, Excel. `requests`: waiting requests (`requestsForCadet`). `canNominalRoll()`: camp papers. `uniform`: dues. "Copy summary" has totals only, no names.
+
+## Art direction (2026-12-27, asked for by the user for the whole site)
+- All of it is the last block of the `<style>` in index.html ("ART DIRECTION"), after the older rules it replaces. Fonts: Sofia Sans Extra Condensed (`--disp`) for headings and figures, Instrument Sans for the rest. No third font.
+- Sections are ruled lists on navy, not boxes. One pale slab (`--slab`) means "the next parade" and nothing else: `.md-hero`, the first `#paradeUpcoming` card, `#paradeInfo`, `.coy-next`. Text inside it must be dark.
+- One brass button per section, every other button is navy. Red is low or late, brass is waiting. No labels above headings (`.pg` page heads, `.pg-note` for the one line that helps).
+- Kept on purpose: navy, the big CadetFlow title and list on Home, big Task Master buttons, the six-button phone bar. Dialogs keep their panel.
+- Nothing moves by itself: the pointer grid, ripple, tilt, letter entrance, scroll reveals and page slide were removed.

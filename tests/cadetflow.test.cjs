@@ -797,7 +797,7 @@ test('availability: filters, WhatsApp copy, cycle, work call-outs and leaderboar
     document.getElementById('availabilityDay').value = 'TUE'; document.getElementById('availabilityHalf').value = '2';
     renderAvailabilityResults();
   });
-  const shown = () => a.locator('#availabilityResults .grid > div').allTextContents();
+  const shown = () => a.locator('#availabilityResults .avail-list > div').allTextContents();
   assert.equal(await a.textContent('#availableCount'), '6');
 
   // Filter buttons
@@ -5437,10 +5437,12 @@ test('company page: figures, what needs doing, names only for seniors, copy and 
   });
   await flush(a);
   assert.deepEqual(await run(a, () => { const t = coyTurnout('Jessami'); return [t.pct, t.list.length, coyTurnout('Kohima').pct]; }), [63, 4, 100]);
-  assert.match(await a.textContent('.coy-facts'), /63%[\s\S]*0 of 2/);
+  assert.match(await a.textContent('.coy-say'), /63% of Jessami/);
+  assert.match(await a.textContent('#coyTasks li b'), /0\s*of 2/);
+  assert.equal(await a.locator('.coy-cols li').count(), 4);
   assert.match(await a.textContent('.coy-needs'), /1 cadet owes camp papers/);
   assert.match(await a.textContent('#coyNext'), /2 from Jessami expected[\s\S]*Not coming \(1\)/);
-  assert.equal(await a.locator('#coyTasks b b').count(), 0, 'titles are escaped');
+  assert.equal(await a.textContent('#coyTasks .cf-name-link'), 'Submit <b>form</b>', 'titles are escaped');
   assert.match(await a.textContent('.coy-cadets li:first-child'), /Harsh Rajesh Koti\s*Below 75%, 1 pending task\s*25%/);
   assert.match(await run(a, () => companySummaryText('Jessami')), /\*Jessami company\*[\s\S]*Attendance: 63%[\s\S]*0 of 2 done/);
   const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#companyExcel')]);
@@ -5448,6 +5450,8 @@ test('company page: figures, what needs doing, names only for seniors, copy and 
   await a.click('#companyTabs [data-coy="Kohima"]');
   assert.equal(await a.textContent('#companyHeading'), 'Kohima company');
   for (const width of [360, 1280]) { await a.setViewportSize({ width, height: 800 }); assert.equal(await run(a, () => document.documentElement.scrollWidth > innerWidth), false); }
+  await run(a, () => { REQ.list = []; REQ.failed = true; renderCompanyPage(); });
+  assert.match(await a.textContent('.coy-needs'), /Requests could not be loaded[\s\S]*Try again/);
   await a.click('#coyTasks .cf-name-link');
   assert.equal(await run(a, () => isVisible('rosterPage')), true);
   // A cadet sees the totals of their own company, not who is below 75%.
@@ -5455,7 +5459,7 @@ test('company page: figures, what needs doing, names only for seniors, copy and 
   const c = await openAs(browser, db, 'user-c');
   await run(c, () => switchCadetFlowPage('company'));
   assert.equal(await c.textContent('#companyHeading'), 'Jessami company');
-  assert.match(await c.textContent('.coy-facts'), /63%/);
+  assert.match(await c.textContent('.coy-say'), /63%/);
   assert.doesNotMatch(await c.textContent('#companyBody'), /Below 75|Not coming|owes camp|One miss/);
   assert.equal(await c.isVisible('#companyExcel'), false);
   noErrors(a); noErrors(c);
